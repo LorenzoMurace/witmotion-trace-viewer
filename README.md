@@ -20,12 +20,15 @@ The whole app is `index.html`. Open it in Chrome, or host it (see below).
     stride) or the **thigh** (cycle rate, range of motion, knee-lift angle, rotation
     speeds, for rapid-skipping drills).
   - *Jumps*: contact, flight, height from flight time, and reactive strength index.
-  - *Bar*: for a sensor fixed to a barbell, with three settings. *Squat* counts each
+  - *Lifting*: for a sensor fixed to a barbell, with five settings. *Squat* counts each
     descent followed by a rise (adjustable minimum depth), reports depth, descent time and
     the velocity of the rise, and notes when the bar leaves the shoulders at the top.
+    *Jump squat* counts each countermovement and push that ends in a flight: take-off
+    velocity, flight time, jump height from flight time and from take-off velocity (with a
+    note when they disagree), depth, and the velocity, force and power of the push.
     *Snatch* follows the bar from the floor: peak velocity, peak height, drop under the
-    bar, catch and finish height, recovery. *Leg press* (push and release, for a sensor on
-    the pad) gives push time, release speed and, with the moving mass, the force profile,
+    bar, catch and finish height, recovery. *LPSS* (leg press, push and release, for a sensor
+    on the pad; not for a normal full-range press) gives push time, release speed and, with the moving mass, the force profile,
     peak and mean force, impulse, rate of force development and power. *Any lift* counts
     every upward movement.
     Mean, mean propulsive and peak velocity, velocity loss, and force and power from the load.
@@ -57,8 +60,8 @@ The whole app is `index.html`. Open it in Chrome, or host it (see below).
   within 20 ms. It pulls everyone toward the dataset's average runner, shrinks differences
   between athletes, and is less certain outside 15–25 km/h. Full details: `docs/validation.md`.
 - Squat detection was tuned on eight real squat recordings (three lifters). Leg press was
-  checked on a simulated pad. The snatch
-  setting, the thigh mode and the USB connection have only been tested on simulated
+  checked on a simulated pad. The jump squat and snatch
+  settings, the thigh mode and the USB connection have only been tested on simulated
   data.
 - Integrated velocity and displacement drift. Vertical values are corrected at flights
   and still moments; horizontal speed stays rough.
