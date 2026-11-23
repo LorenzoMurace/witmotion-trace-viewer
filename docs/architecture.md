@@ -81,7 +81,7 @@ it into the viewer like any opened file.
   `recOrient` (whole-recording orientation and up), Benson 2019 (`lowpass4`, `peaksApart`,
   `bensonCore`, `bensonContacts`), `computeVelocity` (the main pipeline), bar anchors
   (`barAnchors`, `barCorrect`), `velocityHtml`.
-- **Lifting** (mode `bar`): `barReps` (squat / jump squat / snatch / any lift), `legPress`, `forceSvg`, `lpssHtml`, `barHtml`, `jumpHtml`.
+- **Bar**: `barReps` (squat / snatch / any lift), `legPress`, `forceSvg`, `lpssHtml`, `barHtml`.
 - **Page building**: `shortName`, `buildPanels`, `hiddenSet`, `hideButton` (panel Hide/Show,
   remembered in localStorage key `wtv-hidden`), 3D view (`V3`, `build3d`, `togglePlay`,
   `cursor3d`, `draw3d`), `show` (load a device into the page), `notice`, `loadBuffer`,
@@ -166,3 +166,10 @@ Examples: `an.rows[i].contact` (s) for lower-back steps; `an.ankle[i].td/.to` fo
 | Share file | Web Share Level 2 (`navigator.canShare({files})`) | Android Chrome; untested on real hardware |
 | Keep screen on | Wake Lock | Chrome |
 | Remember hidden panels | localStorage | everywhere, try/catch guarded |
+
+## 3D path panel: scales, zoom and pan (Nov 2026)
+`V3.view` ('3d' | 'side' | 'front' | 'top'), `V3.zoom` (0.25–200×), `V3.panX/panY` (screen px).
+- Units are metres, positions from the start of the window; Up is measured from the lowest point in 3D.
+- Flat views draw a labelled metre grid (equal scale on both axes) with axis names: Side = Forward → / Up ↑, Front = Side → / Up ↑, Top = Forward → / Side ↓ (same handedness as the 3D view).
+- 3D labels the floor grid along two edges and draws an Up scale at the grid corner.
+- Gestures: one finger or mouse drag turns the 3D view and moves the flat views (a vertical swipe still scrolls the page); two fingers pinch-zoom and move; wheel zooms at the pointer; chips −, +, Reset. Changing view resets the position, keeps the zoom.

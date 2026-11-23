@@ -9,6 +9,7 @@ pip install -r requirements.txt && python3 -m playwright install chromium
 python3 build.py --debug --out build/viewer-test.html
 python3 validation/export_trials.py                     # -> validation/work/trials/ (270 files)
 python3 validation/page_eval.py lb trunk fall           # Original
+WTV_THMODE=auto python3 validation/page_eval.py lb trunk fall   # Original, Flight p95 level
 python3 validation/page_eval.py lb trunk cal            # Linear formula
 python3 validation/page_eval.py lb trunk benson         # Benson 2019
 python3 validation/page_eval.py sh leg                  # ankle rule on the shank

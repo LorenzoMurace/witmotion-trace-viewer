@@ -178,31 +178,6 @@ async def case_snatch(P, c):
     await P.shot('snatch', '#metrics')
 
 
-async def case_jumpsquat(P, c):
-    """Three simulated jump squats, bar tight on the shoulders; true values from generators/gen_jumpsquat.py."""
-    await P.open(os.path.join(FIX, 'sim-jumpsquat.txt'))
-    await P.click('[data-mode="bar"]')
-    await P.click('[data-lift="jump"]')
-    await P.pg.fill('#barLoad', '60')
-    await P.pg.wait_for_timeout(150)
-    b = (await P.state())['an']['bar']
-    G = 9.80665
-    T = [(1.2, 0.35), (1.5, 0.40), (1.8, 0.45)]
-    truth(c, 'jump squats found', len(b['reps']), 3, 0)
-    for i, (r, (v, d)) in enumerate(zip(b['reps'], T)):
-        tf = 2 * v / G
-        truth(c, 'rep %d take-off velocity (m/s)' % (i + 1), r.get('vto'), v, 0.05)
-        truth(c, 'rep %d flight time (s)' % (i + 1), r.get('flight'), round(tf, 4), 0.010)
-        truth(c, 'rep %d height from flight time (m)' % (i + 1), r.get('hF'), round(G * tf * tf / 8, 4), 0.015)
-        truth(c, 'rep %d height from take-off velocity (m)' % (i + 1), r.get('hV'), round(v * v / (2 * G), 4), 0.02)
-        truth(c, 'rep %d depth (m)' % (i + 1), r.get('depth'), d, 0.03)
-    report(c, 'heights agree (no disagreement note)', not any(r.get('hDiff') for r in b['reps']))
-    text = await P.pg.inner_text('#metrics')
-    report(c, 'load convention explained', 'system' in text and 'velocity-based-training' in text)
-    await P.shot('jumpsquat', '#metrics')
-    await P.pg.fill('#barLoad', '')
-
-
 async def case_legpress(P, c):
     """Simulated pad on a 45 deg rail, 150 kg; true values from generators/gen_legpress.py."""
     await P.open(os.path.join(FIX, 'sim-legpress-pad.txt'))
@@ -244,7 +219,7 @@ async def case_run_lower_back(P, c):
     await P.open(f)
     await P.click('[data-mode="steps"]')
     await P.click('[data-place="trunk"]')
-    for m in ('fall', 'cal', 'benson'):
+    for m in ('fall', 'benson'):
         await P.click('[data-method="%s"]' % m)
         rows = (await P.state())['an']['rows']
         gold(c, 'contact %s (ms)' % m, ms_list([r['contact'] for r in rows]), 2)
@@ -307,15 +282,13 @@ async def case_ui(P, c):
     await P.pg.locator('.panel .hide').nth(1).click()
     rd = await P.pg.inner_text('.p3-read')
     report(c, '3D view shows speed readout', 'm/s' in rd, rd[:60])
-    for sel in ['[data-method="fall"]', '[data-method="cal"]', '[data-method="benson"]', '[data-lift="squat"]', '[data-lift="jump"]',
+    for sel in ['.p3 button[aria-label="Zoom in"]', '.p3 button[aria-label="Zoom out"]', '.p3 button[aria-label="Reset zoom and position"]', '[data-method="fall"]', '[data-method="benson"]', '[data-lift="squat"]',
                 '[data-lift="snatch"]', '[data-lift="lpss"]', '[data-lift="up"]', '[data-place="thigh"]']:
         report(c, 'control exists ' + sel, await P.pg.locator(sel).count() == 1)
-    report(c, 'lifting mode button reads Lifting', (await P.pg.inner_text('[data-mode="bar"]')).strip() == 'Lifting')
-    report(c, 'leg press button reads LPSS (push and release only)', (await P.pg.inner_text('[data-lift="lpss"]')).strip() == 'LPSS')
 
 
 CASES = [('sample', case_sample), ('velocity', case_velocity), ('thigh', case_thigh), ('bar-any', case_bar_any),
-         ('snatch', case_snatch), ('jumpsquat', case_jumpsquat), ('legpress', case_legpress), ('squats', case_squats),
+         ('snatch', case_snatch), ('legpress', case_legpress), ('squats', case_squats),
          ('run-lower-back', case_run_lower_back), ('ankle', case_ankle), ('jumps', case_jumps),
          ('legpress-on-leg', case_legpress_on_leg), ('ui', case_ui)]
 

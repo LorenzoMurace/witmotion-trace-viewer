@@ -81,8 +81,6 @@ or one run with the ankle sensor) would remove the offset. This fits the planned
 | Thigh drill | 3.00 cycles/s, 80°, 755 °/s exact |
 | Snatch | peak 2.05 m/s, heights within 1 cm |
 | Leg press pad, 150 kg, 45° | peak force within 0.3%, release speed exact, push time +7..+11 ms, air-time speed −5% |
-| Leg press pad, peak RFD (10 ms window) | 31.3 / 41.9 / 52.7 kN/s vs true peak dF/dt 31.2 / 42.1 / 53.2 (within 1%); the former 20 ms window gave 30.8 / 41.3 / 51.5. The simulated pushes are smooth, so this shows the window is unbiased, not how it behaves on noisy real pushes |
-| Jump squat, 3 reps, 60 kg entered (`sim-jumpsquat.txt`) | take-off velocity 1.204 / 1.504 / 1.776 vs 1.2 / 1.5 / 1.8 m/s; flight 245 / 305 / 366 vs 245 / 306 / 367 ms; height from flight 7.4 / 11.4 / 16.4 vs 7.3 / 11.5 / 16.5 cm; from take-off velocity 7.4 / 11.5 / 16.1 cm; depth 35.2 / 39.7 / 45.4 vs 35 / 40 / 45 cm. One simulation, rules not tuned on it except the local velocity sum (§9a), which was added after the first run showed +0.10 m/s on rep 1. Not a test on real data |
 
 ## Owner's recordings (no reference; consistency only)
 
@@ -94,3 +92,20 @@ or one run with the ankle sensor) would remove the offset. This fits the planned
   1.3–1.7 m/s, depths 36–55 cm.
 - Leg press on ankle/thigh: share of motion on the main axis ~0.55; force unreliable (warning
   shown).
+
+## Contact level: Flight p95 vs 0.5 g (Nov 2026)
+`WTV_THMODE=auto python3 validation/page_eval.py lb trunk fall`, scored with score.py. No parameters were tuned on this data (30 ms and p95 were the owner's choice), so these are test figures.
+
+| Level | Median | IQR | Within 20 ms | 5–95% | n / trials |
+|---|---|---|---|---|---|
+| 0.5 g (default) | −12.1 ms | 40.7 | 46% | −45..+32 | 354; 130/135 |
+| Flight p95 | −14.1 ms | 45.1 | 41% | −51..+33 | 356; 130/135 |
+| Left foot, 0.5 g | −8.5 ms | 32.7 | 48% | | 240 |
+| Left foot, Flight p95 | −10.2 ms | 40.7 | 40% | | 241 |
+
+Between-trial IQR rose from 41.7 to 45.1; within-trial stayed about 7. The level does not fix the spread between runners, which is the main error. Kept as an option.
+
+| Each flight (per-flight p95; touchdown uses the flight before, toe-off the flight after) | −10.7 ms | 44.6 | 41% | −49..+36 | 359; 130/135 |
+
+Each flight: left foot −7.7 ms / IQR 36.0 / 44%. Between-trial IQR 44.8, within-trial 7.3. Kept as the "Each flight" button, not the default.
+The "Linear formula" button was removed from the page at the owner's request (too crowded); `calibrated()` stays in ui.js, reachable with AN.method = 'cal'.

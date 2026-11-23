@@ -16,7 +16,8 @@ ROOT = os.path.dirname(HERE)
 TR = os.path.join(HERE, 'work', 'trials')
 tag, place = sys.argv[1], sys.argv[2]
 method = sys.argv[3] if len(sys.argv) > 3 else None
-OUT = os.path.join(HERE, 'work', 'results_%s_%s.json' % (tag, method or place))
+THMODE = os.environ.get('WTV_THMODE')  # 'auto' or 'fixed': lower-back level mode, for testing
+OUT = os.path.join(HERE, 'work', 'results_%s_%s%s.json' % (tag, method or place, '_' + THMODE if THMODE else ''))
 meta = json.load(open(os.path.join(TR, 'meta.json')))
 
 
@@ -26,6 +27,8 @@ async def main():
         pg = await (await b.new_context(viewport={'width': 390, 'height': 900})).new_page()
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
+        if THMODE:
+            await pg.add_init_script('window.__thMode=%s' % json.dumps(THMODE))
         await pg.goto('file://' + os.path.join(ROOT, 'build', 'viewer-test.html'))
         await pg.wait_for_timeout(400)
         await pg.click('[data-place="%s"]' % place)

@@ -8,7 +8,7 @@ Read this first. It is the briefing for any agent working in this repository. De
 A single-file web page (`index.html`, no libraries, no server) that reads a WitMotion WT9011DCL
 inertial sensor (accelerometer + gyroscope, 200 Hz, ±16 g, ±2000 °/s) and turns athletes' recordings
 into training numbers: step contact and flight times, jumps, rapidity drills, barbell velocity
-(squat, jump squat, snatch), leg-press force (push and release). It also records live from the sensor over Bluetooth (Chrome on
+(squat, snatch), leg-press force. It also records live from the sensor over Bluetooth (Chrome on
 Android) or the USB dongle (Chrome/Edge on a computer).
 
 The owner is an Italian 400 m hurdler and coach-athlete with technical skills. He uses the page

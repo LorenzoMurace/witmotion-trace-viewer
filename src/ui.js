@@ -419,7 +419,7 @@
 
 
   /* ---------- analysis: steps, jumps, ranges ---------- */
-  var AN = { mode: 'steps', place: 'trunk', method: 'fall', lift: 'squat', depth: null, thr: null, res: null };
+  var AN = { mode: 'steps', place: 'trunk', method: 'fall', thMode: (window.__thMode || 'fixed'), thMargin: 0.5, lift: 'squat', depth: null, thr: null, res: null };
 
   function accTotal() {
     var g = DS.groups.filter(function (q) { return q.name === 'Acceleration'; })[0];
@@ -710,7 +710,9 @@
     $('placeSeg').style.display = AN.mode === 'steps' ? '' : 'none';
     $('loadBox').style.display = AN.mode === 'bar' ? '' : 'none';
     $('methodSeg').style.display = AN.mode === 'steps' && AN.place === 'trunk' ? '' : 'none';
-    var sq = AN.mode === 'bar' && (AN.lift === 'squat' || AN.lift === 'jump');
+    $('lvlBox').style.display = AN.mode === 'steps' && AN.place === 'trunk' && AN.method !== 'benson' ? '' : 'none';
+    lvlShow();
+    var sq = AN.mode === 'bar' && AN.lift === 'squat';
     $('loadLabel').textContent = AN.lift === 'lpss' ? 'Moving mass' : 'Load';
     $('liftSeg').style.display = AN.mode === 'bar' ? '' : 'none';
     $('thrBox').style.display = sq || (AN.mode === 'steps' && AN.place !== 'thigh') ? '' : 'none';
@@ -758,7 +760,7 @@
           else if (AN.method === 'benson') notes.unshift('Benson’s rule needs at least three running steps in the window, so the free-fall rule was used here.');
           else if (VEL.method === 'cal') notes.unshift('Contact follows the linear formula: −15 ms + 0.367 × the original free-fall contact + 0.203 × the stride time (here ' + ms(calibrated.stride) + ' ms). Against published photocell data at 15 to 25 km/h, on runners left out of the fit, 76% of steps were within 20 ms (median error −1 ms), against 46% for the free-fall rule alone. It shrinks differences between runners to about 0.4 of their raw size, because about half of those raw differences come from the mounting, not the running. To follow one athlete over time with the same mounting, “Original” keeps changes at full size. Outside 15 to 25 km/h, as in sprinting, the correction is less certain.');
           else if (AN.method === 'cal') notes.unshift('The linear formula needs at least three steps in the window, so the original rule was used here.');
-          else notes.unshift('Contact follows the original free-fall rule: on the ground while vertical acceleration is above the flight floor. “Linear formula” corrects it with the stride time.');
+          else notes.unshift('Contact follows the original free-fall rule: on the ground while vertical acceleration is above the flight floor.');
         }
         html += '<p class="empty">' + notes.join(' ') + '</p>';
       }
@@ -822,12 +824,11 @@
     }
     if (AN.mode === 'bar' && res.bar && res.bar.reps.length) {
       var BB = res.bar;
-      L.push(BB.reps.length + (BB.lift === 'squat' ? ' squats' : BB.lift === 'jump' ? ' jump squats' : BB.lift === 'snatch' ? ' snatches' : BB.lift === 'lpss' ? ' leg press pushes' : ' lifts') + (BB.load ? (BB.lift === 'lpss' ? ', moving mass ' : ' at ') + BB.load + ' kg' : '') + (BB.lift === 'lpss' && BB.lpss.incline != null ? ', rail incline ' + Math.round(BB.lpss.incline) + '°' : ''));
+      L.push(BB.reps.length + (BB.lift === 'squat' ? ' squats' : BB.lift === 'snatch' ? ' snatches' : BB.lift === 'lpss' ? ' leg press pushes' : ' lifts') + (BB.load ? (BB.lift === 'lpss' ? ', moving mass ' : ' at ') + BB.load + ' kg' : '') + (BB.lift === 'lpss' && BB.lpss.incline != null ? ', rail incline ' + Math.round(BB.lpss.incline) + '°' : ''));
       BB.reps.forEach(function (r, i) {
         var x = (BB.lift === 'lpss' ? 'Push ' : 'Rep ') + (i + 1) + ': ';
         if (BB.lift === 'lpss') { L.push(x + 'push ' + ms(r.push) + ' ms, to peak ' + ms(r.tpk) + ' ms, release ' + r.v.toFixed(2) + ' m/s' + (r.air != null ? ', air ' + ms(r.air) + ' ms' : '') + (BB.load ? ', peak force ' + Math.round(r.Fpk) + ' N, mean ' + Math.round(r.Fmean) + ' N, impulse ' + r.Imp.toFixed(0) + ' N·s' : ', peak force ' + r.fpk.toFixed(2) + ' sled weights')); return; }
-        if (BB.lift === 'jump') x += 'take-off ' + r.vto.toFixed(2) + ' m/s, flight ' + (r.flight != null ? ms(r.flight) + ' ms' : 'not found') + ', height ' + (r.hF != null ? (r.hF * 100).toFixed(1) + ' cm from flight time / ' : '') + (r.hV * 100).toFixed(1) + ' cm from take-off velocity' + (r.hDiff ? ' (heights disagree)' : '') + ', depth ' + (r.depth * 100).toFixed(0) + ' cm, descent ' + r.down.toFixed(2) + ' s, push ' + r.time.toFixed(2) + ' s, mean ' + r.mean.toFixed(2) + ' m/s, propulsive ' + r.prop.toFixed(2) + ', peak ' + r.peak.toFixed(2) + ' m/s';
-        else if (BB.lift === 'snatch') x += 'peak ' + r.peak.toFixed(2) + ' m/s, peak height ' + (r.height * 100).toFixed(0) + ' cm' + (r.caught ? ', drop ' + (r.drop * 100).toFixed(0) + ' cm, catch ' + (r.catchH * 100).toFixed(0) + ' cm, finish ' + (r.finishH * 100).toFixed(0) + ' cm, recovery ' + r.recMean.toFixed(2) + ' m/s' : ', no catch found');
+        if (BB.lift === 'snatch') x += 'peak ' + r.peak.toFixed(2) + ' m/s, peak height ' + (r.height * 100).toFixed(0) + ' cm' + (r.caught ? ', drop ' + (r.drop * 100).toFixed(0) + ' cm, catch ' + (r.catchH * 100).toFixed(0) + ' cm, finish ' + (r.finishH * 100).toFixed(0) + ' cm, recovery ' + r.recMean.toFixed(2) + ' m/s' : ', no catch found');
         else {
           x += 'mean ' + r.mean.toFixed(2) + ' m/s, propulsive ' + r.prop.toFixed(2) + ', peak ' + r.peak.toFixed(2) + ' m/s, range ' + (r.rom * 100).toFixed(0) + ' cm, ' + r.time.toFixed(2) + ' s';
           if (r.depth != null) x += ', depth ' + (r.depth * 100).toFixed(0) + ' cm, descent ' + r.down.toFixed(2) + ' s';
@@ -911,11 +912,16 @@
     }
     if (peaks.length >= 2) {
       var seg = Array.prototype.slice.call(af, peaks[0], peaks[peaks.length - 1] + 1).sort(function (a, b) { return a - b; });
-      TH = Math.min(0.8, Math.max(0.2, seg[Math.floor(seg.length * 0.2)] + 0.5));
+      var floor = seg[Math.floor(seg.length * 0.2)];
+      TH = Math.min(0.8, Math.max(0.2, floor + 0.5));
+      if (AN.thMode === 'manual') TH = Math.max(0.05, floor + AN.thMargin);
     }
     function cross(x, k) { var d = x[k] - x[k - 1]; return t[i0 + k - 1] + (d ? (TH - x[k - 1]) / d : 0) * (t[i0 + k] - t[i0 + k - 1]); }
+    function detect(lv) {
+    var out = [], TH0 = TH;
     peaks.forEach(function (p) {
-      var j = p, k = p, td = null, to = null, q;
+      var j = p, k = p, td = null, to = null, q, L = lv && lv[p];
+      TH = L && L.to != null ? L.to : TH0;
       while (j < n - 1 && af[j] >= TH) j++;
       if (af[j] < TH && t[i0 + j] - t[i0 + p] < 1) {
         to = cross(af, j);
@@ -926,6 +932,7 @@
         }
         if (bestTo != null) to = bestTo;
       }
+      TH = L && L.td != null ? L.td : TH0;
       while (k > 0 && af[k] >= TH) k--;
       if (af[k] < TH && t[i0 + p] - t[i0 + k] < 1) {
         td = t[i0 + k];
@@ -942,6 +949,43 @@
       if (prev && to != null && prev.to === to) return;
       out.push({ p: i0 + p, td: td, to: to });
     });
+    TH = TH0;
+    return out;
+    }
+    out = detect();
+    /* Auto level (default): take the flights found with the first level, drop the last 30 ms
+       before each touchdown (the landing's rising edge), and set the level at the 95th
+       percentile of the remaining raw flight samples, just above the flight ripple. Then
+       find touchdown and toe-off again with it. */
+    if (AN.thMode === 'auto' && out.length >= 3) {
+      var fl = [], cut = 0.03, z;
+      for (z = 1; z < out.length; z++) {
+        var f0 = out[z - 1].to, f1 = out[z].td;
+        if (f0 == null || f1 == null || f1 - cut - f0 < 0.02) continue;
+        for (i = 0; i < n; i++) { var ti = t[i0 + i]; if (ti > f0 && ti < f1 - cut && isFinite(av[i])) fl.push(av[i]); }
+      }
+      if (fl.length >= 20) {
+        fl.sort(function (x, y) { return x - y; });
+        TH = Math.min(0.8, Math.max(0.05, fl[Math.floor(fl.length * 0.95)]));
+        out = detect();
+      }
+    }
+    /* Each flight: every flight gets its own level, the 95th percentile of its raw samples from
+       toe-off to 30 ms before touchdown. A contact's touchdown uses the flight before it, its
+       toe-off the flight after it; where a flight is missing, the run's level is kept. */
+    if (AN.thMode === 'flight' && out.length >= 2) {
+      var lvF = [], lv = {}, zz, cutF = 0.03;
+      for (zz = 1; zz < out.length; zz++) {
+        var g0 = out[zz - 1].to, g1 = out[zz].td, xs = [];
+        if (g0 != null && g1 != null && g1 - cutF - g0 >= 0.02) {
+          for (i = 0; i < n; i++) { var tj = t[i0 + i]; if (tj > g0 && tj < g1 - cutF && isFinite(av[i])) xs.push(av[i]); }
+        }
+        if (xs.length >= 4) { xs.sort(function (x, y) { return x - y; }); lvF[zz] = Math.min(0.8, Math.max(0.05, xs[Math.floor(xs.length * 0.95)])); }
+      }
+      for (zz = 0; zz < out.length; zz++) lv[out[zz].p - i0] = { td: lvF[zz] != null ? lvF[zz] : null, to: lvF[zz + 1] != null ? lvF[zz + 1] : null };
+      out = detect(lv);
+      findContacts.levels = lvF.filter(function (x) { return x != null; });
+    }
     findContacts.TH = TH; findContacts.af = af;
     return out;
   }
@@ -1540,132 +1584,6 @@
       });
       return out;
     }
-    /* jump squat: a countermovement (descent) and a push that ends in a flight. With the bar held
-       tight on the shoulders, bar and athlete fly together, so the sensor is in free fall (about
-       0 g) from take-off to landing. B.falls finds those stretches on a 10 Hz copy of the signal;
-       the edges are then timed on the unfiltered vertical acceleration:
-         take-off = where the falling edge (the samples between flight level + 0.5 g and + 0.15 g),
-                    extended as a straight line, reaches the flight level (median of the middle
-                    half of the flight);
-         landing  = the same on the rising edge of the impact.
-       Flight time = landing − take-off. Heights: g·t²/8 from the flight time (true only if the
-       athlete lands in the take-off position) and v²/2g from the take-off velocity.
-       Velocity is summed again for each rep from the last still moment before it (velocity zero
-       there), with gravity measured at that moment: the recording-wide level and the correction
-       between still moments (which, across a landing, puts all the drift at the landing) would
-       leave any small error in gravity growing until take-off.
-       Depth = drop from standing to the bottom. When the descent starts from a landing (straight
-       into the next jump), the recording-wide velocity is used, and standing height is the bar's
-       height at the last still moment before that landing's flight.
-       Rises with no flight at the end (standing up after a landing, unracking) are left out.
-       Validation: simulation only (tests/fixtures/sim-jumpsquat.txt). */
-    if (lift === 'jump') {
-      var flj = B.falls || [], jc = [], pauseJ = Math.round(1.5 * fs), hb = Math.round(0.15 * fs);
-      var anc = (B.anchors || []).slice().sort(function (x, y) { return x - y; });
-      var ya = function (k) { return a[k] / B.bz; };
-      var tAt = function (k) { return t[i0] + k / fs; };
-      // straight line through samples i..j of the vertical acceleration: index where it reaches lev
-      var cross = function (i, j, lev) {
-        var m2 = j - i + 1, sx = 0, sy = 0, sxx = 0, sxy = 0, q3;
-        for (q3 = i; q3 <= j; q3++) { var x = q3 - i, y = ya(q3); sx += x; sy += y; sxx += x * x; sxy += x * y; }
-        var den = m2 * sxx - sx * sx, sl = den ? (m2 * sxy - sx * sy) / den : 0, ic = (sy - sl * sx) / m2;
-        return sl ? i + (lev - ic) / sl : i;
-      };
-      var edges = function (f) {
-        var lv = [], q3, m0 = f.s + ((f.e - f.s) >> 2), m1 = f.e - ((f.e - f.s) >> 2), mid = (f.s + f.e) >> 1;
-        for (q3 = m0; q3 <= m1; q3++) lv.push(ya(q3));
-        lv.sort(function (x, y) { return x - y; });
-        var fl0 = lv[lv.length >> 1], hi = mid, lo, to, ld = null;
-        while (hi > 0 && ya(hi) < fl0 + 0.5) hi--;
-        lo = hi + 1; while (lo < mid && ya(lo) > fl0 + 0.15) lo++;
-        to = Math.max(hi, Math.min(lo + 1, cross(hi, Math.max(lo, hi + 1), fl0)));
-        if (f.e < n - 2) {
-          var h2 = mid; while (h2 < n - 1 && ya(h2) < fl0 + 0.5) h2++;
-          var l2 = h2 - 1; while (l2 > mid && ya(l2) > fl0 + 0.15) l2--;
-          if (h2 < n - 1) ld = Math.max(l2 - 1, Math.min(h2, cross(Math.min(l2, h2 - 1), h2, fl0)));
-        }
-        return { to: to, land: ld };
-      };
-      // the numbers of one jump from velocity V and height P (index k is V[k - off]), gravity gl
-      var jumpRep = function (V, P, off, gl, from, ce, to, ds0) {
-        var vv = function (k) { return V[k - off]; }, pp = function (k) { return P[k - off]; };
-        var at = function (f, k) { var k0 = Math.floor(k), fr = k - k0; return f(k0) + (f(k0 + 1) - f(k0)) * fr; };
-        var b = -1, q3;
-        for (q3 = ce; q3 >= from; q3--) if (vv(q3) <= 0) { b = q3; break; }      // bottom: last moment not rising
-        if (b < 0 || b >= ce - 1) return null;
-        var ds = ds0 != null ? ds0 : b;
-        if (ds0 == null) {                                                     // through a pause at the bottom, then the descent
-          var lmt = Math.max(from, b - pauseJ); while (ds > lmt && vv(ds - 1) > -0.03 && vv(ds - 1) < 0.03) ds--;
-          var bt = ds; while (ds > from && vv(ds - 1) < -0.01) ds--;
-          if (ds === bt) ds = b;
-        }
-        var pv = 0, ipv = b, dv = 0;
-        for (q3 = b; q3 <= ce; q3++) if (vv(q3) > pv) { pv = vv(q3); ipv = q3; }
-        for (q3 = ds; q3 <= b; q3++) if (vv(q3) < dv) dv = vv(q3);
-        var pe = ce, sv = 0, pa = -Infinity, sp = 0, pP = -Infinity, pf = -Infinity;
-        for (q3 = ipv; q3 <= ce; q3++) if (a[q3] / gl < 0) { pe = q3; break; }
-        for (q3 = b; q3 <= pe; q3++) sv += vv(q3);
-        for (q3 = b; q3 <= ce; q3++) {
-          var ac = (a[q3] / gl - 1) * G; if (ac > pa) pa = ac;
-          if (load) { var Fq = load * G * a[q3] / gl, Pq = Fq * vv(q3); sp += Pq; if (Pq > pP) pP = Pq; if (Fq > pf) pf = Fq; }
-        }
-        var r = { t0: t[i0 + b], tTO: tAt(to), vto: at(vv, to), peak: pv, tPeak: t[i0 + ipv] - t[i0 + b], prop: sv / (pe - b + 1), acc: pa,
-          mp: load ? sp / (ce - b + 1) : null, pp: load ? pP : null, pf: load ? pf : null, td: t[i0 + ds], downPeak: -dv, b: b, ds: ds };
-        r.t1 = r.tTO; r.time = r.tTO - r.t0; r.rom = at(pp, to) - pp(b); r.mean = r.time > 0 ? r.rom / r.time : 0; r.down = r.t0 - r.td;
-        return r;
-      };
-      ups.forEach(function (u) {
-        if (u.T < 0.1 || u.pv < 0.2) return;
-        var f = null, q2;
-        flj.forEach(function (x) { if (!f && x.s >= u.s && x.s <= u.e + 2) f = x; });
-        if (!f) { out.skipped++; return; }                                   // no flight: not a jump
-        var E = edges(f), ce = Math.floor(E.to);
-        if (ce <= u.s + 1 || ce >= n - 2) { out.skipped++; return; }
-        var d = u.s, lim = Math.max(0, u.s - pauseJ);
-        while (d > lim && v[d - 1] > -0.03 && v[d - 1] < 0.03) d--;           // a pause at the bottom
-        var bot = d; while (d > 0 && v[d - 1] < -0.01) d--;                    // the descent
-        if (d === bot) d = u.s;
-        // a landing in the descent: a flight (rising when the fall began) that ends in it
-        var land = null;
-        flj.forEach(function (x) { if (x !== f && v[x.s] > 0.2 && (x.e >= d - 0.05 * fs && x.e <= u.s || (x.s <= d && x.e >= d))) land = x; });
-        var r = null, how = 'stand', a0 = -1;
-        anc.forEach(function (k2) { if (k2 <= d) a0 = k2; });
-        if (!land && a0 >= hb && d - a0 <= 3 * fs && !flj.some(function (x) { return x.s >= a0 && x.s < d; })) {
-          // sum velocity again from the still moment a0, with gravity measured around it
-          var gl = 0, cnt = 0, L = ce + 3 - a0, VL = new Float64Array(L), PL = new Float64Array(L), cf = G / (2 * fs);
-          for (q2 = a0 - hb; q2 <= Math.min(n - 1, a0 + hb); q2++) { gl += a[q2]; cnt++; }
-          gl /= cnt;
-          for (q2 = 1; q2 < L && a0 + q2 < n; q2++) { VL[q2] = VL[q2 - 1] + (a[a0 + q2] + a[a0 + q2 - 1] - 2 * gl) * cf; PL[q2] = PL[q2 - 1] + (VL[q2] + VL[q2 - 1]) / (2 * fs); }
-          r = jumpRep(VL, PL, a0, gl, a0, ce, E.to, null);
-          if (r) r.depth = PL[r.ds - a0] - PL[r.b - a0];
-        } else {
-          var ds0 = null, ref = d;
-          if (land) {
-            var EL = edges(land); ds0 = EL.land != null ? Math.min(u.s, Math.ceil(EL.land)) : Math.min(u.s, land.e + 1);
-            ref = -1; anc.forEach(function (k2) { if (k2 < land.s) ref = k2; });
-            if (ref < 0) { ref = ds0; how = 'landing'; } else how = 'still';
-          }
-          r = jumpRep(v, p, 0, B.bz, Math.max(0, (ds0 != null ? ds0 : d) - 1), ce, E.to, ds0);
-          if (r) r.depth = p[land ? ref : r.ds] - p[r.b];
-        }
-        if (!r) { out.skipped++; return; }
-        r.depthFrom = how;
-        r.tLand = E.land != null ? tAt(E.land) : null;
-        r.flight = r.tLand != null ? r.tLand - r.tTO : null;
-        r.hF = r.flight != null ? G * r.flight * r.flight / 8 : null;
-        r.hV = r.vto > 0 ? r.vto * r.vto / (2 * G) : 0;
-        if (r.hF != null) { var dh = Math.abs(r.hF - r.hV); r.hDiff = dh > 0.03 || dh > 0.2 * Math.max(r.hF, r.hV); }
-        r.bands = [[r.td, r.t0, 0.05], [r.t0, r.tTO, 0.12]];
-        if (r.tLand != null) r.bands.push([r.tTO, r.tLand, 0.03]);
-        delete r.b; delete r.ds;
-        jc.push(r);
-      });
-      var dmj = 0; jc.forEach(function (r) { if (r.depth > dmj) dmj = r.depth; });
-      var autoJ = AN.depth == null, thrJ = autoJ ? Math.max(0.1, Math.round(50 * dmj) / 100) : AN.depth;
-      out.depthThr = thrJ;
-      jc.forEach(function (r) { if (r.depth >= thrJ) reps.push(r); else out.skipped++; });
-      return out;
-    }
     // squat (or any lift that goes down, then up): each upward phase with the descent before it
     var falls = B.falls || [], cands = [], pause = Math.round(1.5 * fs);
     ups.forEach(function (u) {
@@ -1744,7 +1662,7 @@
     var sn = u[0] * gu[0] + u[1] * gu[1] + u[2] * gu[2];
     out.lpss = { share: lam / tr, sin: Math.max(0, sn), incline: Math.asin(Math.min(1, Math.abs(sn))) * 180 / Math.PI, rot: 0, axisA: a, i0: i0 };
     sn = Math.max(0, sn);
-    var gx = grp('Angular velocity').series, from = 0, pre = 0, post = Math.round(0.06 * fs), wR = Math.max(1, Math.round(0.01 * fs));
+    var gx = grp('Angular velocity').series, from = 0, pre = 0, post = Math.round(0.06 * fs), wR = Math.max(1, Math.round(0.02 * fs));
     for (k = 1; k < n - 1; k++) {
       if (k < from || !(a[k] > 0.1 && a[k - 1] <= 0.1)) continue;
       var pk = k; while (pk + 1 < n && a[pk + 1] >= a[pk]) pk++;
@@ -1817,8 +1735,6 @@
     else h += tbl(['Peak accel.', 'Peak force', 'Mean force'], function (r) { return [r.apk.toFixed(2) + ' g', r.fpk.toFixed(2) + ' ×', r.fmean.toFixed(2) + ' ×']; });
     var notes = ['Each push runs from the moment the pad starts to move to the release, where the force on it drops to zero; it is shaded strongly on the Velocity trace, and the pad’s flight back to the stops lightly. Force is the moving mass × (acceleration along the rail + g × sine of the incline); friction is ignored, so it reads a little low. The force you build up before the pad leaves the stops does not show: the sensor only feels the pad once it moves.'];
     if (!ld) notes.push('Enter the moving mass (sled plus plates) to get force, impulse, rate of force development and power.');
-    else notes.push('Peak RFD (rate of force development) is the steepest rise in force over any 10 ms of the push, two samples at 200 Hz; over so short a span it follows the sharpest part of the rise, and is more sensitive to noise than a longer window.');
-    notes.push('This setting is for a push and release, where the pad leaves the feet. It does not measure a normal, full-range leg press with the feet on the pad: there the force never drops to zero, so the push would be cut where the pad is fastest.');
     notes.push('“Air time” is from release to the pad’s return to the stops; with the incline, it gives an independent release speed (“Speed from air”). The two speeds should agree when the sensor is on the pad.');
     if (P.share < 0.8 || P.rot > 60) notes.unshift('The sensor is not moving along one line: only ' + Math.round(P.share * 100) + '% of its motion lies along the main axis, and it turned at up to ' + Math.round(P.rot) + ' °/s during the pushes. On a leg or foot it follows the limb, not the pad, so force and speed here are approximate. Fix it to the pad for force.');
     return h + '<p class="empty">' + notes.join(' ') + '</p>';
@@ -1828,7 +1744,6 @@
     if (!B) return '<p class="empty">This mode needs both acceleration and rotation data.</p>';
     var R = B.reps, sq = B.lift === 'squat', sn = B.lift === 'snatch', cm = function (x) { return (x * 100).toFixed(0) + ' cm'; };
     if (B.lift === 'lpss') return lpssHtml(B);
-    if (B.lift === 'jump') return jumpHtml(B);
     if (!R.length) {
       if (sq) return '<p class="empty">No squat found. A rep is a descent of at least ' + cm(B.depthThr) + ' followed by a rise. Lower the depth with the − button, or stand still for a moment before the set so the velocity can be set to zero.</p>';
       if (sn) return '<p class="empty">No snatch found. A lift is counted when the bar rises at least 45 cm from rest and reaches 0.9 m/s. Start the recording with the bar motionless on the floor.</p>';
@@ -1880,55 +1795,6 @@
     } else notes.push('Each lift is the upward phase only, shaded on the Velocity trace.');
     notes.push('Velocity is set to zero wherever the bar is motionless or the lifter stands with it for half a second, so pause briefly before each rep.');
     if (!B.load) notes.push('Enter the load to get force and power.'); else notes.push('Force and power are for the bar and plates only, not the lifter’s body.');
-    if (!B.still) notes.push('The bar is never motionless in this window, so the velocities here are not anchored and may drift.');
-    return h + '<p class="empty">' + notes.join(' ') + '</p>';
-  }
-
-  /* jump squat output: stats, tables and notes (rule in barReps, lift === 'jump') */
-  function jumpHtml(B) {
-    var R = B.reps, h = '', k, cm = function (x) { return x == null ? '–' : (x * 100).toFixed(0) + ' cm'; }, cm1 = function (x) { return x == null ? '–' : (x * 100).toFixed(1) + ' cm'; };
-    var mps = function (x) { return x == null ? '–' : x.toFixed(2) + ' m/s'; }, sec = function (x) { return x == null ? '–' : x.toFixed(2) + ' s'; };
-    if (!R.length) return '<p class="empty">No jump squat found. A rep is a descent of at least ' + cm(B.depthThr) + ' and a push that ends in a flight, where the bar falls freely for at least 0.12 s. Hold the bar tight on the shoulders, stand still for a moment before the set, or lower the depth with the − button.</p>';
-    var best = function (f) { var b = -1; R.forEach(function (r, i) { var y = f(r); if (y != null && (b < 0 || y > f(R[b]))) b = i; }); return b; };
-    var avg = function (f) { var x = 0, c = 0; R.forEach(function (r) { var y = f(r); if (y != null) { x += y; c++; } }); return c ? x / c : null; };
-    var bF = best(function (r) { return r.hF; }), bV = best(function (r) { return r.hV; }), bM = best(function (r) { return r.mean; });
-    h += '<div class="stats">';
-    h += stat(R.length, '', R.length === 1 ? 'jump' : 'jumps');
-    if (bF >= 0) h += stat((R[bF].hF * 100).toFixed(1), 'cm', 'best height from flight time, rep ' + (bF + 1));
-    h += stat((R[bV].hV * 100).toFixed(1), 'cm', 'best height from take-off velocity, rep ' + (bV + 1));
-    h += stat(R[bV].vto.toFixed(2), 'm/s', 'best take-off velocity, rep ' + (bV + 1));
-    h += stat(avg(function (r) { return r.mean; }).toFixed(2), 'm/s', 'average mean velocity of the push');
-    if (R.length > 1) h += stat(Math.max(0, (R[bM].mean - R[R.length - 1].mean) / R[bM].mean * 100).toFixed(0), '%', 'velocity loss, best to last');
-    h += stat((avg(function (r) { return r.depth; }) * 100).toFixed(0), 'cm', 'mean depth');
-    if (B.load) {
-      var bm = 0, bpk = 0; for (k = 0; k < R.length; k++) { if (R[k].mp > R[bm].mp) bm = k; if (R[k].pp > R[bpk].pp) bpk = k; }
-      h += stat(Math.round(R[bm].mp), 'W', 'best mean power, rep ' + (bm + 1));
-      h += stat(Math.round(R[bpk].pp), 'W', 'best peak power, rep ' + (bpk + 1));
-    }
-    h += '</div>';
-    var tbl = function (head, row) { return '<table class="tbl"><thead><tr><th>Rep</th>' + head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + R.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td>' + row(r).map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; };
-    h += tbl(['Height, flight', 'Height, velocity', 'Take-off vel.', 'Flight'], function (r) { return [cm1(r.hF) + (r.hDiff ? ' *' : ''), cm1(r.hV), mps(r.vto), r.flight == null ? '–' : ms(r.flight) + ' ms']; });
-    h += tbl(['Mean', 'Propulsive', 'Peak', 'Push time'], function (r) { return [mps(r.mean), mps(r.prop), mps(r.peak), sec(r.time)]; });
-    h += tbl(['Depth', 'Descent', 'Peak down'], function (r) { return [cm(r.depth) + (r.depthFrom !== 'stand' ? ' †' : ''), sec(r.down), mps(r.downPeak)]; });
-    h += tbl(['Peak accel.', 'To peak velocity'].concat(B.load ? ['Peak force', 'Mean power', 'Peak power'] : []), function (r) { return [r.acc.toFixed(1) + ' m/s²', ms(r.tPeak) + ' ms'].concat(B.load ? [Math.round(r.pf) + ' N', Math.round(r.mp) + ' W', Math.round(r.pp) + ' W'] : []); });
-    var notes = [];
-    notes.push('Each rep is a countermovement and the push that follows it, up to take-off. On the Velocity trace the descent is shaded lightly, the push more strongly, and the flight faintly. The velocity, force and power figures are for the push only.');
-    notes.push('Take-off is where the bar starts to fall freely with the athlete (the sensor reads about 0 g); landing is the start of the impact. Both are timed on the unfiltered signal. This needs the bar held tight on the shoulders through the flight.');
-    notes.push('Jump height is given two ways. From the flight time it is g × t² / 8, which assumes you land in the same position you took off in. From the take-off velocity it is v² / 2g, which assumes the summed velocity has not drifted.');
-    var bad = R.map(function (r, i) { return r.hDiff ? i + 1 : 0; }).filter(function (x) { return x; });
-    if (bad.length) {
-      var hi = R.filter(function (r) { return r.hDiff && r.hF > r.hV; }).length;
-      notes.push('* In ' + (bad.length === 1 ? 'rep ' + bad[0] : 'reps ' + bad.join(', ')) + ' the two heights differ by more than 3 cm or 20%, so treat both with care. ' +
-        (hi ? 'When the flight-time height is the higher one, the usual cause is landing with more knee bend (or the heels lower) than at take-off: the flight lasts longer than the jump itself. ' : '') +
-        'If the bar bounces on the shoulders, it is not in free fall with the athlete and the flight time is wrong. If the take-off velocity drifted, for instance with no still moment before the rep, the velocity height is wrong. Standing still for a second before each rep and landing on straight legs make the two agree.');
-    }
-    notes.push((AN.depth == null ? 'Reps are descents of at least ' + cm(B.depthThr) + ', half the deepest one found' : 'Reps are descents of at least ' + cm(B.depthThr)) + '; the − and + buttons change that depth. Depth is measured from standing height, not from where you land.' +
-      (R.some(function (r) { return r.depthFrom !== 'stand'; }) ? ' † This descent started straight from a landing, so its depth is measured from the bar’s height at the last still moment before that jump, and is less certain.' : '') +
-      (B.skipped ? ' ' + B.skipped + ' movement' + (B.skipped === 1 ? ' was' : 's were') + ' left out: rises that end without a flight (standing up after a landing, taking the bar from the rack) or shallower descents.' : ''));
-    notes.push('Velocity is set to zero wherever the bar is motionless or the lifter stands with it for half a second, so pause briefly before each rep.');
-    if (!B.load) notes.push('Enter the load to get force and power.');
-    notes.push('Which load to enter: the bar and plates give the bar’s power, comparable with velocity-based-training devices. The bar plus body mass gives the “system” power used in jump-squat research; it reads slightly high, because the bar on the shoulders travels a little more than the body’s centre of mass.');
-    notes.push('This setting was built and checked on a simulated recording and has not yet been checked on a real jump squat.');
     if (!B.still) notes.push('The bar is never motionless in this window, so the velocities here are not anchored and may drift.');
     return h + '<p class="empty">' + notes.join(' ') + '</p>';
   }
@@ -2006,34 +1872,85 @@
      Axes: Forward, Side and Up, as in the Velocity and Displacement panels. Drag sideways to turn
      the view, drag up and down with a mouse to tilt it; the buttons give the standard views.
      The arrow shows the velocity at the selected marker, or at the play head while playing. */
-  var V3 = { yaw: -0.6, pitch: 0.45, play: false, t: null, speed: 1, last: 0, raf: 0 };
+  var V3 = { yaw: -0.6, pitch: 0.45, view: '3d', zoom: 1, panX: 0, panY: 0, play: false, t: null, speed: 1, last: 0, raf: 0 };
+  var V3VIEWS = { '3d': ['3D', -0.6, 0.45], side: ['Side', 0, 0], front: ['Front', -Math.PI / 2, 0], top: ['Top', 0, Math.PI / 2 - 0.001] };
   function build3d(host) {
     var sec = document.createElement('section'); sec.className = 'panel p3';
     var head = document.createElement('div'); head.className = 'panel-head';
     var h = document.createElement('h2'); h.innerHTML = '3D path <small>m</small>';
     var chips = document.createElement('div'); chips.className = 'chips';
-    var mk = function (label, title, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.innerHTML = '<b>' + label + '</b>'; b.title = title; b.addEventListener('click', fn); chips.appendChild(b); return b; };
+    var mk = function (label, title, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.innerHTML = '<b>' + label + '</b>'; b.title = title; b.setAttribute('aria-label', title); b.addEventListener('click', fn); chips.appendChild(b); return b; };
     V3.playB = mk('Play', 'Play the window in time', function () { togglePlay(); });
     V3.spB = mk('1×', 'Playback speed', function () { V3.speed = V3.speed === 1 ? 0.25 : V3.speed === 0.25 ? 0.1 : 1; V3.spB.innerHTML = '<b>' + (V3.speed === 1 ? '1×' : V3.speed === 0.25 ? '¼×' : '⅒×') + '</b>'; });
-    [['3D', -0.6, 0.45], ['Side', 0, 0], ['Front', -Math.PI / 2, 0], ['Top', 0, Math.PI / 2 - 0.001]].forEach(function (v) { mk(v[0], 'View from ' + v[0].toLowerCase(), function () { V3.yaw = v[1]; V3.pitch = v[2]; draw3d(); }); });
+    V3.viewB = {};
+    Object.keys(V3VIEWS).forEach(function (key) {
+      var v = V3VIEWS[key];
+      V3.viewB[key] = mk(v[0], 'View from ' + (key === '3d' ? 'an angle' : v[0].toLowerCase()), function () { setView3d(key); });
+    });
+    mk('−', 'Zoom out', function () { zoom3d(1 / 1.5); });
+    mk('+', 'Zoom in', function () { zoom3d(1.5); });
+    mk('Reset', 'Reset zoom and position', function () { V3.zoom = 1; V3.panX = 0; V3.panY = 0; draw3d(); });
     head.appendChild(h); head.appendChild(hideButton(sec, '3D path')); head.appendChild(chips);
-    var cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Path of the sensor in three dimensions, with an arrow for its velocity. Drag sideways to turn it.');
+    var cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Path of the sensor in metres, with an arrow for its velocity. In the 3D view drag to turn it; in the flat views drag to move it. Pinch or use the mouse wheel to zoom.');
     var rd = document.createElement('div'); rd.className = 'p3-read'; rd.setAttribute('aria-live', 'off');
     sec.appendChild(head); sec.appendChild(cv); sec.appendChild(rd); host.appendChild(sec);
     V3.canvas = cv; V3.ctx = cv.getContext('2d'); V3.read = rd; V3.sec = sec; V3.play = false; V3.t = null;
-    var drag = null;
-    cv.addEventListener('pointerdown', function (ev) { drag = { x: ev.clientX, y: ev.clientY, yaw: V3.yaw, pitch: V3.pitch, mouse: ev.pointerType === 'mouse', id: ev.pointerId }; });
+    pressView3d();
+    /* One finger or the mouse: turns the 3D view, moves the flat views (a vertical swipe still
+       scrolls the page on a phone). Two fingers: pinch to zoom, drag to move. Wheel: zoom at the pointer. */
+    var pts = {}, drag = null, pinch = null;
+    var local = function (ev) { var r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    var startPinch = function () {
+      var ids = Object.keys(pts); if (ids.length < 2) { pinch = null; return; }
+      var p = pts[ids[0]], q = pts[ids[1]];
+      pinch = { d: Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, m: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], zoom: V3.zoom, panX: V3.panX, panY: V3.panY };
+      drag = null;
+    };
+    cv.addEventListener('pointerdown', function (ev) {
+      pts[ev.pointerId] = local(ev);
+      if (Object.keys(pts).length >= 2) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {} startPinch(); return; }
+      drag = { x: ev.clientX, y: ev.clientY, yaw: V3.yaw, pitch: V3.pitch, panX: V3.panX, panY: V3.panY, mouse: ev.pointerType === 'mouse', id: ev.pointerId };
+    });
     cv.addEventListener('pointermove', function (ev) {
+      if (pts[ev.pointerId]) pts[ev.pointerId] = local(ev);
+      if (pinch) {
+        var ids = Object.keys(pts); if (ids.length < 2) return;
+        var p = pts[ids[0]], q = pts[ids[1]], d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        V3.zoom = pinch.zoom; V3.panX = pinch.panX; V3.panY = pinch.panY;
+        zoomAt3d(d / pinch.d, pinch.m[0], pinch.m[1], true);
+        V3.panX += m[0] - pinch.m[0]; V3.panY += m[1] - pinch.m[1];
+        draw3d(); ev.preventDefault(); return;
+      }
       if (!drag || ev.pointerId !== drag.id) return;
       var dxp = ev.clientX - drag.x, dyp = ev.clientY - drag.y;
       if (!drag.mouse && Math.abs(dyp) > Math.abs(dxp) * 1.5 && !drag.cap) return;   // vertical swipe scrolls the page
       if (!drag.cap) { drag.cap = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} }
-      V3.yaw = drag.yaw + dxp * 0.01;
-      if (drag.mouse) V3.pitch = Math.max(-1.5, Math.min(1.5, drag.pitch + dyp * 0.01));
+      if (V3.view === '3d') {
+        V3.yaw = drag.yaw + dxp * 0.01;
+        if (drag.mouse) V3.pitch = Math.max(-1.5, Math.min(1.5, drag.pitch + dyp * 0.01));
+      } else { V3.panX = drag.panX + dxp; V3.panY = drag.panY + dyp; }
       draw3d();
     });
-    ['pointerup', 'pointercancel'].forEach(function (e) { cv.addEventListener(e, function () { drag = null; }); });
+    ['pointerup', 'pointercancel'].forEach(function (e) { cv.addEventListener(e, function (ev) {
+      delete pts[ev.pointerId];
+      if (pinch) { pinch = null; drag = null; return; }
+      drag = null;
+    }); });
+    cv.addEventListener('wheel', function (ev) {
+      ev.preventDefault();
+      var p = local(ev); zoomAt3d(Math.exp(-ev.deltaY * 0.0015), p[0], p[1]);
+    }, { passive: false });
   }
+  function pressView3d() { Object.keys(V3.viewB || {}).forEach(function (k) { V3.viewB[k].setAttribute('aria-pressed', V3.view === k ? 'true' : 'false'); }); }
+  function setView3d(key) { var v = V3VIEWS[key]; V3.view = key; V3.yaw = v[1]; V3.pitch = v[2]; V3.panX = 0; V3.panY = 0; pressView3d(); draw3d(); }
+  // zoom by k keeping the point under (sx, sy) in place
+  function zoomAt3d(k, sx, sy, quiet) {
+    var z = Math.max(0.25, Math.min(200, V3.zoom * k)); k = z / V3.zoom;
+    var W = V3.canvas._w || V3.canvas.clientWidth, H = V3.canvas._h || V3.canvas.clientHeight;
+    V3.panX = sx - W / 2 - (sx - W / 2 - V3.panX) * k; V3.panY = sy - H / 2 - (sy - H / 2 - V3.panY) * k; V3.zoom = z;
+    if (!quiet) draw3d();
+  }
+  function zoom3d(k) { var W = V3.canvas._w || V3.canvas.clientWidth, H = V3.canvas._h || V3.canvas.clientHeight; zoomAt3d(k, W / 2, H / 2); }
   function togglePlay() {
     if (!VEL.p3) return;
     V3.play = !V3.play; V3.playB.innerHTML = '<b>' + (V3.play ? 'Pause' : 'Play') + '</b>';
@@ -2070,33 +1987,83 @@
     var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (k = 0; k < n; k += step) { var p = [P.pf[k], P.ps[k], P.pu[k]]; for (var j = 0; j < 3; j++) if (p[j] === p[j]) { if (p[j] < lo[j]) lo[j] = p[j]; if (p[j] > hi[j]) hi[j] = p[j]; } }
     var ext = Math.max(0.2, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), cen = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
-    var cy = Math.cos(V3.yaw), sy = Math.sin(V3.yaw), cp = Math.cos(V3.pitch), sp = Math.sin(V3.pitch), sc = Math.min(W, H) * 0.62 / ext;
+    var cy = Math.cos(V3.yaw), sy = Math.sin(V3.yaw), cp = Math.cos(V3.pitch), sp = Math.sin(V3.pitch), sc = Math.min(W, H) * 0.62 / ext * V3.zoom;
+    var ox = W / 2 + V3.panX, oy = H / 2 + V3.panY, flat = V3.view !== '3d';
     // orthographic: turn about Up by yaw, then tilt by pitch; screen x to the right, y up
     var proj = function (f, s, u) {
       var x = f - cen[0], y = s - cen[1], z = u - cen[2];
       var xr = cy * x - sy * y, yr = sy * x + cy * y;          // yr points away from the viewer
-      return [W / 2 + xr * sc, H / 2 - (z * cp - yr * sp) * sc];
+      return [ox + xr * sc, oy - (z * cp - yr * sp) * sc];
     };
-    // floor grid at the lowest point
-    var gs = niceStep(ext / 4), gz = lo[2], g0 = [Math.floor((cen[0] - ext / 2) / gs) * gs, Math.floor((cen[1] - ext / 2) / gs) * gs], g1 = [cen[0] + ext / 2, cen[1] + ext / 2], q;
-    ctx.lineWidth = 1; ctx.strokeStyle = TH.grid; ctx.beginPath();
-    for (q = g0[0]; q <= g1[0] + 1e-9; q += gs) { var a1 = proj(q, g0[1], gz), b1 = proj(q, g1[1], gz); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(b1[0], b1[1]); }
-    for (q = g0[1]; q <= g1[1] + 1e-9; q += gs) { var a2 = proj(g0[0], q, gz), b2 = proj(g1[0], q, gz); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); }
-    ctx.stroke();
-    // axes from the grid corner
-    var o = [g0[0], g0[1], gz], L = gs, ax = [['Forward', [L, 0, 0], TH.sx], ['Side', [0, L, 0], TH.sy], ['Up', [0, 0, L], TH.ink]];
-    ctx.font = FONT;
-    ax.forEach(function (a) {
-      var p0 = proj(o[0], o[1], o[2]), p1 = proj(o[0] + a[1][0], o[1] + a[1][1], o[2] + a[1][2]);
-      ctx.strokeStyle = a[2]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
-      ctx.fillStyle = a[2]; ctx.fillText(a[0], p1[0] + 3, p1[1] - 3);
-    });
-    ctx.fillStyle = TH.muted; var p00 = proj(o[0], o[1], o[2]); ctx.fillText((gs < 0.1 ? Math.round(gs * 100) + ' cm' : gs + ' m') + ' grid', 6, H - 8);
+    var fmtM = function (v, st) { var d = st >= 1 ? 0 : st >= 0.1 ? 1 : st >= 0.01 ? 2 : 3; return minus((Math.abs(v) < st / 1e3 ? 0 : v).toFixed(d)); };
+    var gz = lo[2], q;
+    ctx.font = FONT; ctx.textBaseline = 'alphabetic';
+    if (flat) {
+      /* Flat views: a metre grid with labelled ticks. Horizontal and vertical world axes:
+         Side view: Forward → right, Up ↑; Front: Side → right, Up ↑; Top: Forward → right, Side ↓. */
+      var A = { side: [0, 1, 2, 1, 'Forward', 'Up'], front: [1, 1, 2, 1, 'Side', 'Up'], top: [0, 1, 1, -1, 'Forward', 'Side'] }[V3.view];
+      var hi_ = A[0], hs = A[1], vi = A[2], vsg = A[3];
+      var sX = function (w) { return ox + hs * (w - cen[hi_]) * sc; }, sY = function (w) { return oy - vsg * (w - cen[vi]) * sc; };
+      var wX = function (x) { return cen[hi_] + (x - ox) / (hs * sc); }, wY = function (y) { return cen[vi] - (y - oy) / (vsg * sc); };
+      var st = niceStep(Math.max(W, H) / sc / 6), x0 = Math.min(wX(0), wX(W)), x1 = Math.max(wX(0), wX(W)), y0 = Math.min(wY(0), wY(H)), y1 = Math.max(wY(0), wY(H));
+      ctx.lineWidth = 1; ctx.strokeStyle = TH.grid; ctx.beginPath();
+      for (q = Math.ceil(x0 / st) * st; q <= x1; q += st) { var xx = Math.round(sX(q)) + 0.5; ctx.moveTo(xx, 0); ctx.lineTo(xx, H); }
+      for (q = Math.ceil(y0 / st) * st; q <= y1; q += st) { var yy = Math.round(sY(q)) + 0.5; ctx.moveTo(0, yy); ctx.lineTo(W, yy); }
+      ctx.stroke();
+      // zero lines a little stronger
+      ctx.strokeStyle = TH.muted; ctx.globalAlpha = 0.45; ctx.beginPath();
+      if (x0 <= 0 && x1 >= 0) { var zx = Math.round(sX(0)) + 0.5; ctx.moveTo(zx, 0); ctx.lineTo(zx, H); }
+      if (y0 <= 0 && y1 >= 0) { var zy = Math.round(sY(0)) + 0.5; ctx.moveTo(0, zy); ctx.lineTo(W, zy); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = TH.muted; var lastX = -1e9;
+      ctx.textAlign = 'center';
+      for (q = Math.ceil(x0 / st) * st; q <= x1; q += st) { var lx = sX(q); if (lx < 34 || lx > W - 14 || Math.abs(lx - lastX) < 34) continue; ctx.fillText(fmtM(q, st), lx, H - 6); lastX = lx; }
+      ctx.textAlign = 'left'; var lastY = -1e9;
+      for (q = Math.ceil(y0 / st) * st; q <= y1; q += st) { var ly = sY(q); if (ly < 14 || ly > H - 22 || Math.abs(ly - lastY) < 18) continue; ctx.fillText(fmtM(q, st), 4, ly + 4); lastY = ly; }
+      ctx.fillStyle = TH.ink; ctx.textAlign = 'right';
+      ctx.fillText(A[4] + ', m ' + (hs > 0 ? '→' : '←'), W - 6, H - 20);
+      ctx.textAlign = 'left';
+      ctx.fillText(A[5] + ', m ' + (vsg > 0 ? '↑' : '↓'), 40, 14);
+      ctx.fillStyle = TH.muted; ctx.textAlign = 'right'; ctx.fillText('grid ' + (st < 1 ? Math.round(st * 100) + ' cm' : st + ' m'), W - 6, 14); ctx.textAlign = 'left';
+    } else {
+      // 3D: floor grid at the lowest point, labelled in metres along two edges, and an Up scale
+      var gs = niceStep(ext / 4), g0 = [Math.floor((cen[0] - ext / 2) / gs) * gs, Math.floor((cen[1] - ext / 2) / gs) * gs], g1 = [cen[0] + ext / 2, cen[1] + ext / 2];
+      ctx.lineWidth = 1; ctx.strokeStyle = TH.grid; ctx.beginPath();
+      for (q = g0[0]; q <= g1[0] + 1e-9; q += gs) { var a1 = proj(q, g0[1], gz), b1 = proj(q, g1[1], gz); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(b1[0], b1[1]); }
+      for (q = g0[1]; q <= g1[1] + 1e-9; q += gs) { var a2 = proj(g0[0], q, gz), b2 = proj(g1[0], q, gz); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); }
+      ctx.stroke();
+      ctx.fillStyle = TH.muted; ctx.textAlign = 'center';
+      var lastL = null;
+      for (q = g0[0]; q <= g1[0] + 1e-9; q += gs) { var la = proj(q, g0[1], gz); if (lastL && Math.hypot(la[0] - lastL[0], la[1] - lastL[1]) < 30) continue; ctx.fillStyle = TH.sx; ctx.fillText(fmtM(q, gs), la[0], la[1] + 14); lastL = la; }
+      lastL = null;
+      for (q = g0[1] + gs; q <= g1[1] + 1e-9; q += gs) { var lb = proj(g0[0], q, gz); if (lastL && Math.hypot(lb[0] - lastL[0], lb[1] - lastL[1]) < 30) continue; ctx.fillStyle = TH.sy; ctx.fillText(fmtM(q, gs), lb[0] - 14, lb[1] + 4); lastL = lb; }
+      // Up scale from the floor to the top of the path, at the grid corner
+      var o = [g0[0], g0[1], gz], us = niceStep(Math.max(0.05, hi[2] - lo[2]) / 3), utop = gz + Math.max(us, Math.ceil((hi[2] - gz) / us - 1e-9) * us);
+      var u0 = proj(o[0], o[1], gz), u1 = proj(o[0], o[1], utop);
+      ctx.strokeStyle = TH.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(u0[0], u0[1]); ctx.lineTo(u1[0], u1[1]); ctx.stroke();
+      ctx.fillStyle = TH.ink; ctx.textAlign = 'right'; lastL = null;
+      for (q = 0; gz + q <= utop + 1e-9; q += us) { var ut = proj(o[0], o[1], gz + q); ctx.beginPath(); ctx.moveTo(ut[0] - 4, ut[1]); ctx.lineTo(ut[0], ut[1]); ctx.stroke(); if (lastL && Math.abs(ut[1] - lastL) < 16) continue; ctx.fillText(fmtM(q, us), ut[0] - 6, ut[1] + 4); lastL = ut[1]; }
+      ctx.textAlign = 'left';
+      // axis names
+      var ax = [['Forward', [gs, 0, 0], TH.sx], ['Side', [0, gs, 0], TH.sy]];
+      ax.forEach(function (a) {
+        var p0 = proj(o[0], o[1], o[2]), p1 = proj(o[0] + a[1][0], o[1] + a[1][1], o[2] + a[1][2]);
+        ctx.strokeStyle = a[2]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+      });
+      // names at the far end of each labelled edge, clear of the tick numbers
+      var fe = proj(g1[0] + gs * 0.15, g0[1], gz), se = proj(g0[0], g1[1] + gs * 0.15, gz);
+      ctx.font = FONT_FLAG; ctx.fillStyle = TH.sx; ctx.fillText('Forward, m', fe[0] + 2, fe[1] + 14);
+      ctx.fillStyle = TH.sy; ctx.textAlign = 'right'; ctx.fillText('Side, m', se[0] - 4, se[1] + 14); ctx.textAlign = 'left';
+      ctx.fillStyle = TH.ink; ctx.fillText('Up, m', u1[0] + 4, u1[1] + 4); ctx.font = FONT;
+      ctx.fillStyle = TH.muted; ctx.textAlign = 'right'; ctx.fillText('grid ' + (gs < 1 ? Math.round(gs * 100) + ' cm' : gs + ' m') + ' · Up from the lowest point', W - 6, 14); ctx.textAlign = 'left';
+    }
     // path: shadow on the floor, then the path, darker up to the cursor
     var cur = cursor3d(), first = true;
-    ctx.strokeStyle = TH.grid; ctx.lineWidth = 1.5; ctx.beginPath();
-    for (k = 0; k < n; k += step) { var f0 = proj(P.pf[k], P.ps[k], gz); if (first) { ctx.moveTo(f0[0], f0[1]); first = false; } else ctx.lineTo(f0[0], f0[1]); }
-    ctx.stroke();
+    if (!flat) {
+      ctx.strokeStyle = TH.grid; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (k = 0; k < n; k += step) { var f0 = proj(P.pf[k], P.ps[k], gz); if (first) { ctx.moveTo(f0[0], f0[1]); first = false; } else ctx.lineTo(f0[0], f0[1]); }
+      ctx.stroke();
+    }
     var seg = function (from, to, col, wd) {
       ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); var st = false;
       var idx = []; for (k = from; k < to; k += step) idx.push(k); idx.push(to);
@@ -2120,7 +2087,7 @@
       ctx.fillStyle = TH.ink; ctx.beginPath(); ctx.arc(pc[0], pc[1], 4, 0, 2 * Math.PI); ctx.fill();
     }
     var f2 = function (x) { return minus(x.toFixed(2)); };
-    V3.read.innerHTML = '<b>' + DS.t[P.i0 + cur].toFixed(2) + ' s</b> · speed <b>' + vm.toFixed(2) + ' m/s</b> (up ' + f2(vu) + ', forward ' + f2(vf) + ', side ' + f2(vs) + ') · arrow at full length = ' + vmax.toFixed(2) + ' m/s';
+    V3.read.innerHTML = '<b>' + DS.t[P.i0 + cur].toFixed(2) + ' s</b> · speed <b>' + vm.toFixed(2) + ' m/s</b> (up ' + f2(vu) + ', forward ' + f2(vf) + ', side ' + f2(vs) + ') · arrow at full length = ' + vmax.toFixed(2) + ' m/s · position (forward ' + f2(P.pf[cur]) + ', side ' + f2(P.ps[cur]) + ', up ' + f2(P.pu[cur]) + ') m from the start' + (V3.zoom !== 1 ? ' · zoom ' + (V3.zoom < 10 ? V3.zoom.toFixed(1) : Math.round(V3.zoom)) + '×' : '');
   }
 
 
@@ -2166,7 +2133,7 @@
       '<p>Pinch to zoom, drag to pan, and drag a marker to move it. The arrow buttons move the selected marker one sample at a time. With both markers placed, the analysis covers only the span between them.</p>' +
       '<p>Velocity and Displacement are shown along three fixed directions of the outside world: Up, and two horizontal ones. With “Axes: motion”, Forward is the horizontal direction in which the sensor moved most, and Side is across it (positive to the left); with “Axes: sensor”, Forward is where the sensor’s X axis pointed at the start of the window. Without a compass in the sensor, the horizontal directions slowly drift over long recordings. The 3D path draws the displacement with the velocity as an arrow, at the selected marker or, with Play, moving through the window; drag sideways to turn it. Every panel has a Hide button, and the page remembers which panels you hid.</p>' +
       '<p>Velocity: the page rebuilds the sensor’s orientation from the gyroscope, turns acceleration into the ground frame, removes gravity, and sums from the start of the window, where velocity is taken as zero. Wherever the sensor stands still (steady 1 g and hardly any rotation for a quarter of a second), velocity is reset to zero. With “Level ground” on, vertical velocity is also set to zero at the top of every flight and height to zero at every landing, which removes vertical drift in hops and running. Horizontal speed has no such reference while you move, because a steady lean and a steady acceleration look the same to the sensor. “Up” is vertical; “Horizontal” is speed along the ground in any direction. Displacement is that velocity summed once more: “Up” is height above the starting point, “Horizontal” is distance from it along the ground. Both drift, displacement fastest, so trust them over a second or two, not over a whole run.</p>' +
-      '<p>Lifting mode is for a sensor fixed to a barbell. “Squat” counts each descent followed by a rise, and suits any lift that goes down first; “Jump squat” counts each countermovement and push that ends in a flight, and gives take-off velocity, flight time and jump height two ways (from the flight time and from the take-off velocity), with the bar held tight on the shoulders; “Snatch” follows the bar from the floor through the pull, the catch and the stand; “LPSS” (leg press, push and release) is for a sensor on the pad of a leg press that is pushed off and let fly, and draws the force profile of each push, but it does not measure a normal leg press where the feet stay on the pad; “Any lift” counts every upward movement. For the rise it reports mean velocity (range divided by time), mean propulsive velocity (up to the point where the bar slows faster than gravity alone would slow it), peak velocity, and velocity loss across the set. With the load entered, force is load × (acceleration + g) and power is force × velocity.</p>' +
+      '<p>Bar mode is for a sensor fixed to a barbell. “Squat” counts each descent followed by a rise, and suits any lift that goes down first; “Snatch” follows the bar from the floor through the pull, the catch and the stand; “Leg press” is for a sensor on the pad of a leg press, pushed and released, and draws the force profile of each push; “Any lift” counts every upward movement. For the rise it reports mean velocity (range divided by time), mean propulsive velocity (up to the point where the bar slows faster than gravity alone would slow it), peak velocity, and velocity loss across the set. With the load entered, force is load × (acceleration + g) and power is force × velocity.</p>' +
       '<p>For running with the sensor on the lower back, contact can be read three ways. “Original” (the default) is this page’s own free-fall rule on vertical acceleration. “Linear formula” corrects it with the stride time: contact = −15 ms + 0.367 × original contact + 0.203 × stride time, fitted on published photocell data; on runners left out of the fit, 76% of steps were within 20 ms, against 46% for the original rule, but it shrinks differences between athletes and is less certain outside 15 to 25 km/h. “Benson 2019” is a published method (Sensors 19, 1483) that uses the fore-aft acceleration. Tested on published photocell data at 15 to 25 km/h, resampled to this sensor’s limits, Benson’s read contact about 14 ms long at the median with 62% of steps within 20 ms, and the free-fall rule about 17 ms short with 47% within 20 ms. Benson’s failed to give a usable result on more trials (about one in six, against one in seventy), and it is meant for steady running, not for the first and last steps of a run.</p>' +
       '<p>Steps are counted from peaks in total acceleration above the dashed threshold, marked with triangles. With the sensor on the lower back, the unshaded stretch around each triangle is that step’s contact, also marked by a magenta bar under the trace; with it on the ankle, the bar alone marks the estimated contact. Contact and flight are read from the “Vertical” trace: acceleration turned into the ground frame, with gravity still in it, so standing reads 1 g and a body in the air about 0. Touchdown is the foot of the steep rise at landing. Toe-off is the final fall of the trace to half a g above the flight floor, timed on the unfiltered signal; a low-pass copy is used only to tell that fall apart from the ripple after push-off. That copy is the “Vertical 10 Hz” trace, and the dotted line is the level it is compared with. Flights are shaded grey. Jump height comes from the flight time, and RSI is height divided by the contact time before it. Against published photocell data for running at 15 to 25 km/h (Lubrano et al., 2026), this lower-back rule read contact about 17 ms short at the median, with half of the steps within 21 ms; differences between steps, and between sessions with the same mounting, are more reliable than the absolute value.</p>' +
       '<p>The app stamps samples in bursts, as they arrive over Bluetooth. This page spaces them evenly at the sensor’s rate instead: ' + fmtRate(DS.fs) + ', one sample every ' + step + '. Markers snap to samples, so a time between two markers can be off by up to ' + step + '.</p>';
@@ -2220,6 +2187,24 @@
       changed();
     });
   });
+  /* Contact level: '0.5 g' = floor + 0.5 g clamped 0.2–0.8 (default, validated); −/+ = floor + margin
+     in 0.05 g steps (manual); 'Flight p95' = 95th percentile of the flights, last 30 ms before
+     touchdown excluded (tested worse on the dataset: −14.1 ms, IQR 45.1, 41% within 20 ms). */
+  function lvlShow() {
+    var v = $('lvlVal'), th = findContacts.TH;
+    if (AN.thMode === 'manual') v.textContent = 'floor +' + AN.thMargin.toFixed(2);
+    else if (AN.thMode === 'flight') { var lf = (findContacts.levels || []).slice().sort(function (a, b) { return a - b; }); v.textContent = lf.length ? lf[0].toFixed(2) + '–' + lf[lf.length - 1].toFixed(2) + ' g' : ''; }
+    else v.textContent = th != null ? th.toFixed(2) + ' g' : '';
+    $('lvlFixed').setAttribute('aria-pressed', AN.thMode === 'fixed' ? 'true' : 'false');
+    $('lvlFlight').setAttribute('aria-pressed', AN.thMode === 'auto' ? 'true' : 'false');
+    $('lvlEach').setAttribute('aria-pressed', AN.thMode === 'flight' ? 'true' : 'false');
+  }
+  function lvlStep(d) { AN.thMode = 'manual'; AN.thMargin = Math.min(1.5, Math.max(0, Math.round((AN.thMargin + d) * 20) / 20)); changed(); lvlShow(); }
+  $('lvlDown').addEventListener('click', function () { lvlStep(-0.05); });
+  $('lvlUp').addEventListener('click', function () { lvlStep(0.05); });
+  $('lvlFixed').addEventListener('click', function () { AN.thMode = 'fixed'; AN.thMargin = 0.5; changed(); lvlShow(); });
+  $('lvlFlight').addEventListener('click', function () { AN.thMode = 'auto'; changed(); lvlShow(); });
+  $('lvlEach').addEventListener('click', function () { AN.thMode = 'flight'; changed(); lvlShow(); });
   function depthNow() { return AN.depth != null ? AN.depth : (AN.res && AN.res.bar && AN.res.bar.depthThr) || 0.2; }
   $('thrDown').addEventListener('click', function () {
     if (AN.mode === 'bar') AN.depth = Math.max(0.05, Math.round((depthNow() - 0.05) * 20) / 20);
