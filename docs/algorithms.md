@@ -152,13 +152,19 @@ A bar moving at constant speed also reads 1 g, so bar mode is stricter:
   it is placed at the landing (weighted by fall duration, over 0.25 s), because sharp landings
   are where the sensor's limits corrupt the sum.
 
-## 9. Bar: Squat, Snatch, Any lift (`barReps`)
+## 9. Bar: Squat, Snatch, Any lift (`barReps`, `powerSvg`)
 
 Upward phases: velocity > 0.03 m/s, extended to where it falls below 0.01 m/s.
 For each lift, `phase()` gives: mean velocity (range / time), mean propulsive velocity (up to
 where the bar first decelerates faster than gravity), peak velocity, time to peak, range, peak
 acceleration, and with the load: force = load × g × (vertical acc in g), power = force × velocity,
 mean/peak power, peak force. Velocity loss = best mean to last mean.
+- **Power profile**: `phase()` also keeps power per kilogram of load sample by sample along the
+  rise (`pprof` = g × vertical acc in g × velocity, W/kg). `powerSvg` draws it against time from
+  the start of the rise (0 ms), one line per rep, numbered and coloured; × load when the load is
+  entered (W), else in W/kg. Negative values (bar slowing faster than gravity, no force on it)
+  are drawn as zero. Peak and mean of the profile × load equal the peak and mean power in the
+  table (checked in `tests/regression.py`, bar-any case, within 0.5 W).
 
 **Any lift**: every upward phase ≥ 0.15 s, ≥ 8 cm, peak ≥ 0.2 m/s.
 
@@ -178,6 +184,8 @@ lowering, the bar is not dropped). Simulation: within 1 cm and 0.01 m/s. **Not y
 real snatch.**
 
 ## 10. Bar: Leg press, push and release (`legPress`, `forceSvg`, `lpssHtml`)
+
+`forceSvg` and `powerSvg` share `profSvg`, which draws one array per rep against time.
 
 For a sensor **fixed on the moving pad**. Frame: the sensor at the first sample, tracked with the
 gyroscope only (the tilt correction would lean the frame during a long push). Gravity-free

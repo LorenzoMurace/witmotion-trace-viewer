@@ -161,6 +161,13 @@ async def case_bar_any(P, c):
     gold(c, 'reps', len(b['reps']), 0)
     gold(c, 'peak (m/s)', [round(r['peak'], 3) for r in b['reps']], 0.01)
     gold(c, 'mean (m/s)', [round(r['mean'], 3) for r in b['reps']], 0.01)
+    # the power profile (W/kg per sample) must agree with the per-rep power figures at 100 kg
+    for i, r in enumerate(b['reps']):
+        truth(c, 'rep %d profile length (samples)' % (i + 1), len(r['pprof']), round(r['time'] * (await P.state())['fs']) + 1, 1)
+        truth(c, 'rep %d peak of power profile (W)' % (i + 1), max(r['pprof']) * 100, r['pp'], 0.5)
+        truth(c, 'rep %d mean of power profile (W)' % (i + 1), sum(r['pprof']) / len(r['pprof']) * 100, r['mp'], 0.5)
+    svgs = await P.pg.evaluate('document.querySelectorAll("#analysis svg.fprof").length')
+    truth(c, 'power profile plot drawn', svgs, 1, 0)
 
 
 async def case_snatch(P, c):

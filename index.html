@@ -2026,14 +2026,16 @@ var SAMPLE_B64 = "QUREUjosNzI6NixWZXJzaW9uTnVtYmVyOjEwMDgwLjEuMjINCiQNCiRmBXXWoQ
       var T = t[i0 + e] - t[i0 + s], rom = p[e] - p[s], pe = e, q2;
       // propulsive part: until the bar first slows faster than gravity alone would slow it
       for (q2 = ipv; q2 <= e; q2++) if (a[q2] / B.bz < 0) { pe = q2; break; }
-      var sv = 0, pa = -Infinity, sp = 0, pp = -Infinity, pf = -Infinity;
+      var sv = 0, pa = -Infinity, sp = 0, pp = -Infinity, pf = -Infinity, pprof = [];
       for (q2 = s; q2 <= pe; q2++) sv += v[q2];
       for (q2 = s; q2 <= e; q2++) {
         var ac = (a[q2] / B.bz - 1) * G; if (ac > pa) pa = ac;
+        // power per kilogram of load, W/kg: (force / load) x velocity; its time profile is drawn by powerSvg
+        pprof.push(G * a[q2] / B.bz * v[q2]);
         if (load) { var F = load * G * a[q2] / B.bz, P = F * v[q2]; sp += P; if (P > pp) pp = P; if (F > pf) pf = F; }
       }
       return { t0: t[i0 + s], t1: t[i0 + e], time: T, rom: rom, mean: T > 0 ? rom / T : 0, peak: pv, tPeak: t[i0 + ipv] - t[i0 + s], prop: sv / (pe - s + 1), acc: pa,
-        mp: load ? sp / (e - s + 1) : null, pp: load ? pp : null, pf: load ? pf : null };
+        mp: load ? sp / (e - s + 1) : null, pp: load ? pp : null, pf: load ? pf : null, pprof: pprof, pre: 0 };
     }
     if (lift === 'up') {
       ups.forEach(function (u) {
@@ -2189,23 +2191,33 @@ var SAMPLE_B64 = "QUREUjosNzI6NixWZXJzaW9uTnVtYmVyOjEwMDgwLjEuMjINCiQNCiRmBXXWoQ
     }
     return out;
   }
-  function forceSvg(R, load) {
+  /* ---------- time profile of one quantity for every rep, as an SVG ----------
+     R: reps, each with an array r[key] sampled at DS.fs and r.pre (seconds of the array before
+     the rep's own start, so the rep starts at 0 ms). Values are multiplied by scale; negative
+     values are drawn as zero. One line per rep, numbered in the top right. */
+  function profSvg(R, key, scale, label, whole) {
     if (!R.length) return '';
     var W = 360, H = 170, L = 44, Rr = 8, T = 10, Bm = 26, x1 = 0, y1 = 0, toks = ['ink', 'sx', 'sy', 'sz', 'sv', 'sf'];
-    R.forEach(function (r) { x1 = Math.max(x1, r.prof.length / DS.fs - r.pre); r.prof.forEach(function (f) { y1 = Math.max(y1, load ? f * load * 9.80665 : f); }); });
-    var y0 = 0, xs = 0, X = function (x) { return L + (x - xs) / (x1 - xs) * (W - L - Rr); }, Y = function (y) { return T + (1 - (y - y0) / (y1 - y0 || 1)) * (H - T - Bm); };
-    var h = '<svg class="fprof" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Force against time for each push, from the start of the push">';
-    var ys = niceStep(y1 / 4), xsT = niceStep((x1 - xs) / 5), v;
-    for (v = 0; v <= y1 + 1e-9; v += ys) h += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" style="stroke:var(--grid)"/><text x="' + (L - 4) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end" style="fill:var(--muted);font-size:11px">' + (load ? Math.round(v) : v.toFixed(v < 1 ? 2 : 1)) + '</text>';
+    R.forEach(function (r) { x1 = Math.max(x1, r[key].length / DS.fs - r.pre); r[key].forEach(function (f) { y1 = Math.max(y1, f * scale); }); });
+    var y0 = 0, xs = 0, X = function (x) { return L + (x - xs) / (x1 - xs || 1) * (W - L - Rr); }, Y = function (y) { return T + (1 - (y - y0) / (y1 - y0 || 1)) * (H - T - Bm); };
+    var h = '<svg class="fprof" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + label + '">';
+    var ys = niceStep((y1 || 1) / 4), xsT = niceStep((x1 - xs || 1) / 5), v;
+    for (v = 0; v <= y1 + 1e-9; v += ys) h += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" style="stroke:var(--grid)"/><text x="' + (L - 4) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end" style="fill:var(--muted);font-size:11px">' + (whole ? Math.round(v) : v.toFixed(v < 1 ? 2 : 1)) + '</text>';
     for (v = 0; v <= x1 + 1e-9; v += xsT) h += '<text x="' + X(v).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" style="fill:var(--muted);font-size:11px">' + Math.round(v * 1000) + '</text>';
     h += '<line x1="' + X(0).toFixed(1) + '" x2="' + X(0).toFixed(1) + '" y1="' + T + '" y2="' + (H - Bm) + '" style="stroke:var(--line)"/>';
     R.forEach(function (r, i) {
-      var pts = r.prof.map(function (f, j) { return X(j / DS.fs - r.pre).toFixed(1) + ',' + Y(Math.max(0, load ? f * load * 9.80665 : f)).toFixed(1); }).join(' ');
+      var pts = r[key].map(function (f, j) { return X(j / DS.fs - r.pre).toFixed(1) + ',' + Y(Math.max(0, f * scale)).toFixed(1); }).join(' ');
       h += '<polyline points="' + pts + '" fill="none" style="stroke:var(--' + toks[i % toks.length] + ');stroke-width:1.6"/>';
+      // rep numbers in the top right, each in the colour of its line
+      h += '<text x="' + (W - Rr - 2 - 14 * (R.length - 1 - i)) + '" y="' + (T + 10) + '" text-anchor="end" style="fill:var(--' + toks[i % toks.length] + ');font-size:11px;font-weight:600">' + (i + 1) + '</text>';
     });
     h += '<text x="' + L + '" y="' + (H - 8) + '" style="fill:var(--muted);font-size:11px" text-anchor="start" dx="-40">ms</text></svg>';
     return h;
   }
+  // force on the leg-press pad against time, one line per push
+  function forceSvg(R, load) { return profSvg(R, 'prof', load ? load * 9.80665 : 1, 'Force against time for each push, from the start of the push', !!load); }
+  // power against time for each lift, one line per rep: the load times (force per kilogram x velocity), or per kilogram of load when no load is entered
+  function powerSvg(R, load) { return profSvg(R.filter(function (r) { return r.pprof; }), 'pprof', load || 1, 'Power against time for each rep, from the start of the rise', !!load); }
   function lpssHtml(B) {
     var R = B.reps, P = B.lpss, h = '', ld = B.load;
     if (!R.length) return '<p class="empty">No push found. A push is counted when the pad accelerates by at least 0.1 g along its rail. Fix the sensor to the moving pad, and hold still for a moment before the set.</p>';
@@ -2263,6 +2275,7 @@ var SAMPLE_B64 = "QUREUjosNzI6NixWZXJzaW9uTnVtYmVyOjEwMDgwLjEuMjINCiQNCiRmBXXWoQ
       h += stat(Math.round(R[bpk].pp), 'W', 'best peak power, rep ' + (bpk + 1));
     }
     h += '</div>';
+    h += '<p class="empty" style="margin:10px 0 0">Power profile of each rep, from the start of the ' + (sn ? 'pull' : 'rise') + ' (0 ms), ' + (B.load ? 'in watts' : 'in watts per kilogram of load (enter the load for watts)') + ':</p>' + powerSvg(R, B.load);
     var tbl = function (head, row) { return '<table class="tbl"><thead><tr><th>Rep</th>' + head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + R.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td>' + row(r).map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; };
     var mps = function (x) { return x == null ? '–' : x.toFixed(2) + ' m/s'; }, sec = function (x) { return x == null ? '–' : x.toFixed(2) + ' s'; }, cmn = function (x) { return x == null ? '–' : cm(x); };
     if (sn) {
@@ -2283,7 +2296,8 @@ var SAMPLE_B64 = "QUREUjosNzI6NixWZXJzaW9uTnVtYmVyOjEwMDgwLjEuMjINCiQNCiRmBXXWoQ
       if (B.skipped) notes.push(B.skipped + ' smaller movement' + (B.skipped === 1 ? ' was' : 's were') + ' left out.');
     } else notes.push('Each lift is the upward phase only, shaded on the Velocity trace.');
     notes.push('Velocity is set to zero wherever the bar is motionless or the lifter stands with it for half a second, so pause briefly before each rep.');
-    if (!B.load) notes.push('Enter the load to get force and power.'); else notes.push('Force and power are for the bar and plates only, not the lifter’s body.');
+    notes.push('The power profile is force × velocity sample by sample along the ' + (sn ? 'pull' : 'rise') + ', so it shows when in the lift the power is applied; moments where the bar slows faster than gravity alone would slow it (no force on it) are drawn as zero.');
+    if (!B.load) notes.push('Enter the load to get force and power in newtons and watts.'); else notes.push('Force and power are for the bar and plates only, not the lifter’s body.');
     if (!B.still) notes.push('The bar is never motionless in this window, so the velocities here are not anchored and may drift.');
     return h + '<p class="empty">' + notes.join(' ') + '</p>';
   }
@@ -2622,7 +2636,7 @@ var SAMPLE_B64 = "QUREUjosNzI6NixWZXJzaW9uTnVtYmVyOjEwMDgwLjEuMjINCiQNCiRmBXXWoQ
       '<p>Pinch to zoom, drag to pan, and drag a marker to move it. The arrow buttons move the selected marker one sample at a time. With both markers placed, the analysis covers only the span between them.</p>' +
       '<p>Velocity and Displacement are shown along three fixed directions of the outside world: Up, and two horizontal ones. With “Axes: motion”, Forward is the horizontal direction in which the sensor moved most, and Side is across it (positive to the left); with “Axes: sensor”, Forward is where the sensor’s X axis pointed at the start of the window. Without a compass in the sensor, the horizontal directions slowly drift over long recordings. The 3D path draws the displacement with the velocity as an arrow, at the selected marker or, with Play, moving through the window; drag sideways to turn it. Every panel has a Hide button, and the page remembers which panels you hid.</p>' +
       '<p>Velocity: the page rebuilds the sensor’s orientation from the gyroscope, turns acceleration into the ground frame, removes gravity, and sums from the start of the window, where velocity is taken as zero. Wherever the sensor stands still (steady 1 g and hardly any rotation for a quarter of a second), velocity is reset to zero. With “Level ground” on, vertical velocity is also set to zero at the top of every flight and height to zero at every landing, which removes vertical drift in hops and running. Horizontal speed has no such reference while you move, because a steady lean and a steady acceleration look the same to the sensor. “Up” is vertical; “Horizontal” is speed along the ground in any direction. Displacement is that velocity summed once more: “Up” is height above the starting point, “Horizontal” is distance from it along the ground. Both drift, displacement fastest, so trust them over a second or two, not over a whole run.</p>' +
-      '<p>Bar mode is for a sensor fixed to a barbell. “Squat” counts each descent followed by a rise, and suits any lift that goes down first; “Snatch” follows the bar from the floor through the pull, the catch and the stand; “Leg press” is for a sensor on the pad of a leg press, pushed and released, and draws the force profile of each push; “Any lift” counts every upward movement. For the rise it reports mean velocity (range divided by time), mean propulsive velocity (up to the point where the bar slows faster than gravity alone would slow it), peak velocity, and velocity loss across the set. With the load entered, force is load × (acceleration + g) and power is force × velocity.</p>' +
+      '<p>Bar mode is for a sensor fixed to a barbell. “Squat” counts each descent followed by a rise, and suits any lift that goes down first; “Snatch” follows the bar from the floor through the pull, the catch and the stand; “Leg press” is for a sensor on the pad of a leg press, pushed and released, and draws the force profile of each push; “Any lift” counts every upward movement. For the rise it reports mean velocity (range divided by time), mean propulsive velocity (up to the point where the bar slows faster than gravity alone would slow it), peak velocity, and velocity loss across the set. With the load entered, force is load × (acceleration + g) and power is force × velocity; the power profile of each rep is drawn against time, so you can see when in the rise the power is applied.</p>' +
       '<p>For running with the sensor on the lower back, contact can be read three ways. “Original” (the default) is this page’s own free-fall rule on vertical acceleration. “Linear formula” corrects it with the stride time: contact = −15 ms + 0.367 × original contact + 0.203 × stride time, fitted on published photocell data; on runners left out of the fit, 76% of steps were within 20 ms, against 46% for the original rule, but it shrinks differences between athletes and is less certain outside 15 to 25 km/h. “Benson 2019” is a published method (Sensors 19, 1483) that uses the fore-aft acceleration. Tested on published photocell data at 15 to 25 km/h, resampled to this sensor’s limits, Benson’s read contact about 14 ms long at the median with 62% of steps within 20 ms, and the free-fall rule about 17 ms short with 47% within 20 ms. Benson’s failed to give a usable result on more trials (about one in six, against one in seventy), and it is meant for steady running, not for the first and last steps of a run.</p>' +
       '<p>Steps are counted from peaks in total acceleration above the dashed threshold, marked with triangles. With the sensor on the lower back, the unshaded stretch around each triangle is that step’s contact, also marked by a magenta bar under the trace; with it on the ankle, the bar alone marks the estimated contact. Contact and flight are read from the “Vertical” trace: acceleration turned into the ground frame, with gravity still in it, so standing reads 1 g and a body in the air about 0. Touchdown is the foot of the steep rise at landing. Toe-off is the final fall of the trace to half a g above the flight floor, timed on the unfiltered signal; a low-pass copy is used only to tell that fall apart from the ripple after push-off. That copy is the “Vertical 10 Hz” trace, and the dotted line is the level it is compared with. Flights are shaded grey. Jump height comes from the flight time, and RSI is height divided by the contact time before it. Against published photocell data for running at 15 to 25 km/h (Lubrano et al., 2026), this lower-back rule read contact about 17 ms short at the median, with half of the steps within 21 ms; differences between steps, and between sessions with the same mounting, are more reliable than the absolute value.</p>' +
       '<p>The app stamps samples in bursts, as they arrive over Bluetooth. This page spaces them evenly at the sensor’s rate instead: ' + fmtRate(DS.fs) + ', one sample every ' + step + '. Markers snap to samples, so a time between two markers can be off by up to ' + step + '.</p>';

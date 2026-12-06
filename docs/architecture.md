@@ -81,7 +81,8 @@ it into the viewer like any opened file.
   `recOrient` (whole-recording orientation and up), Benson 2019 (`lowpass4`, `peaksApart`,
   `bensonCore`, `bensonContacts`), `computeVelocity` (the main pipeline), bar anchors
   (`barAnchors`, `barCorrect`), `velocityHtml`.
-- **Bar**: `barReps` (squat / snatch / any lift), `legPress`, `forceSvg`, `lpssHtml`, `barHtml`.
+- **Bar**: `barReps` (squat / snatch / any lift), `legPress`, `profSvg` (one array per rep against
+  time, as SVG), `forceSvg` (leg-press force), `powerSvg` (lift power), `lpssHtml`, `barHtml`.
 - **Page building**: `shortName`, `buildPanels`, `hiddenSet`, `hideButton` (panel Hide/Show,
   remembered in localStorage key `wtv-hidden`), 3D view (`V3`, `build3d`, `togglePlay`,
   `cursor3d`, `draw3d`), `show` (load a device into the page), `notice`, `loadBuffer`,
