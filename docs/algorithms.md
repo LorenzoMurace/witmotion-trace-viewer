@@ -11,9 +11,10 @@ Every rule the page uses, with its parameters and the reason for them. Function 
 5. Steps, ankle
 6. Steps, thigh (rapidity drills)
 7. Jumps
-8. Bar: zero-velocity anchors
-9. Bar: Squat, Snatch, Any lift
-10. Bar: Leg press (LPSS)
+8. Lifting (internally “bar”): zero-velocity anchors
+9. Lifting: Squat, Snatch, Any lift
+9a. Lifting: Jump squat
+10. Lifting: LPSS, leg press push and release
 11. 3D view and Forward/Side axes
 12. Things tried and rejected
 
@@ -183,7 +184,62 @@ top of pull to catch; lift over when the bar is back below 30% of peak height (c
 lowering, the bar is not dropped). Simulation: within 1 cm and 0.01 m/s. **Not yet checked on a
 real snatch.**
 
-## 10. Bar: Leg press, push and release (`legPress`, `forceSvg`, `lpssHtml`)
+## 9a. Lifting: Jump squat (`barReps` with `lift === 'jump'`, `jumpHtml`)
+
+For jump squats with the bar held tight on the shoulders, so bar and athlete fly together and the
+sensor is in free fall (about 0 g) during the flight. Kept separate from Squat, whose “bar off the
+shoulders” uses the same free fall for a different movement (the owner's squat files are squats,
+not jump squats).
+- **Rep** = an upward phase (as in §9, peak ≥ 0.2 m/s, ≥ 0.1 s) whose free fall (`B.falls`: 10 Hz
+  total < 0.45 g for ≥ 0.12 s) starts inside it, with the descent before it. Rises with no flight
+  (standing up after a landing, unracking) are left out and counted in “left out”.
+- **Take-off and landing** are timed on the unfiltered vertical acceleration (in g, divided by the
+  gravity level): flight level = median of the middle half of the fall; take-off = where the
+  straight line through the falling-edge samples between flight level + 0.5 g and + 0.15 g reaches
+  the flight level; landing = the same on the rising edge of the impact. Fractional sample index.
+  Flight time = landing − take-off.
+- **Velocity per rep**: summed again from the last still moment (bar anchor, §8) before the descent,
+  with velocity zero there and gravity measured as the mean vertical acceleration within ±0.15 s of
+  it. Used when that moment is ≤ 3 s before the descent and no free fall lies in between. Reason: the
+  recording-wide gravity level and anchor correction leave a small gravity error uncorrected until
+  take-off, because across a landing all the drift is moved to the landing (§8). On the simulation
+  the recording-wide level came out 0.8% low (its still-block test accepted the smooth simulated
+  stand-ups), which gave +0.10 m/s at the first take-off; with the local sum, +0.004 m/s.
+- **Push** = from the bottom (last sample before take-off with velocity ≤ 0) to take-off: mean
+  velocity (rise / push time), mean propulsive velocity (until acceleration < −g, normally the whole
+  push), peak velocity, time to peak, peak acceleration; with the load: force = load × g × (vertical
+  acc / gravity), mean and peak power, peak force. Take-off velocity = velocity at take-off,
+  interpolated. The power profile (W/kg per sample, as in §9) is kept on the rep and drawn by
+  `powerSvg` from the bottom to take-off (checked against peak power in the jumpsquat case).
+- **Heights**: g·t²/8 from the flight time (assumes landing in the take-off position) and v²/2g from
+  the take-off velocity (assumes no drift). Flagged (*) when they differ by > 3 cm or > 20% of the
+  larger; the note names the causes: landing with more knee bend than at take-off (flight-time
+  height high), the bar bouncing on the shoulders (flight time wrong), velocity drift.
+- **Descent and depth**: walk back from the bottom through a pause (|v| < 0.03 m/s, ≤ 1.5 s), then
+  the descent (v < −0.01 m/s). Depth = height at the start of the descent − height at the bottom,
+  i.e. from standing. If the descent starts from a landing (a free fall that began rising,
+  v > 0.2 m/s, and ends in the descent: going straight into the next jump), the recording-wide
+  velocity is used, the descent is timed from touchdown, and depth is measured from the bar's height
+  at the last still moment before that flight (marked † in the table); without such a moment, from
+  touchdown. A fall that begins while the bar is going down (a very fast unweighting) is not taken
+  as a landing.
+- **Depth threshold**: as Squat (Auto = half the deepest, min 10 cm; −/+ in 5 cm).
+- **Load**: the existing Load field. Bar + plates gives bar power (comparable with velocity-based-
+  training devices); bar + body mass gives “system” power as in jump-squat research, slightly high
+  because the bar travels more than the centre of mass. No body-mass field (owner not asked).
+- Stats: best height (both ways), best take-off velocity, average mean velocity, velocity loss
+  (best to last mean), mean depth, best mean and peak power.
+
+Simulation (`sim-jumpsquat.txt`): take-off velocity within 0.025 m/s, flight time within 2 ms,
+heights within 0.5 cm, depth within 0.4 cm. **Not yet checked on a real jump squat.** The
+straight-into-the-next-jump branch has not been tested on any recording.
+
+## 10. Lifting: LPSS, leg press push and release (`legPress`, `forceSvg`, `lpssHtml`)
+
+The button reads “LPSS”, not “Leg press”: the rule is valid only for a push and release, where the
+pad leaves the feet. In a normal full-range press the feet stay on the pad, the force never drops
+to zero, so “release” falls back to the first zero of the acceleration (the pad's peak speed) and
+the push is cut there; release speed, air time, mean force, impulse and mean power would be wrong.
 
 `forceSvg` and `powerSvg` share `profSvg`, which draws one array per rep against time.
 
@@ -200,7 +256,7 @@ acceleration low-passed at 20 Hz.
 - Release speed = ∫a over the push; push displacement xp; **speed from air time** =
   (½·g·sin θ·t² − xp)/t (the pad rises, stops, and slides back past the release point).
 - With the moving mass m (sled + plates): F = m·g·(a + sin θ); peak and mean force, impulse,
-  peak RFD (20 ms slope), peak power F·v. Without mass: force in multiples of the sled's weight.
+  peak RFD (steepest 10 ms slope, two samples at 200 Hz; was 20 ms until 2026-11-18), peak power F·v. Without mass: force in multiples of the sled's weight.
 - **Force profile**: SVG overlay of every push from its start to release + 60 ms.
 - Warning if share < 0.8 or rotation > 60 °/s: the sensor is on a limb, not the pad.
 Limits: force built up before the pad leaves the stops is invisible; friction ignored (force

@@ -230,7 +230,7 @@ body.is-live .bar, body.is-live #panels, body.is-live #analysis, body.is-live #n
       <div class="seg" role="group" aria-label="What to detect">
         <button type="button" data-mode="steps" aria-pressed="true">Steps</button>
         <button type="button" data-mode="jumps" aria-pressed="false">Jumps</button>
-        <button type="button" data-mode="bar" aria-pressed="false">Bar</button>
+        <button type="button" data-mode="bar" aria-pressed="false">Lifting</button>
       </div>
       <div class="seg" id="placeSeg" role="group" aria-label="Where the sensor is worn">
         <button type="button" data-place="trunk" aria-pressed="true">Lower back</button>
@@ -243,8 +243,9 @@ body.is-live .bar, body.is-live #panels, body.is-live #analysis, body.is-live #n
       </div>
       <div class="seg" id="liftSeg" role="group" aria-label="Kind of lift" style="display:none">
         <button type="button" data-lift="squat" aria-pressed="true">Squat</button>
+        <button type="button" data-lift="jump" aria-pressed="false">Jump squat</button>
         <button type="button" data-lift="snatch" aria-pressed="false">Snatch</button>
-        <button type="button" data-lift="lpss" aria-pressed="false">Leg press</button>
+        <button type="button" data-lift="lpss" aria-pressed="false" aria-label="Leg press, push and release">LPSS</button>
         <button type="button" data-lift="up" aria-pressed="false">Any lift</button>
       </div>
       <div class="thr" id="lvlBox" role="group" aria-label="Contact level above the flight floor">

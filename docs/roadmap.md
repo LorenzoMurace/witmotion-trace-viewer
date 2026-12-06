@@ -13,6 +13,9 @@
 ## Untested on real hardware or data
 
 - Snatch setting (simulation only).
+- Jump squat untested on a real recording (simulation only). Also untested: going straight from
+  a landing into the next jump (depth then measured from the last still moment), and a bar that
+  bounces on the shoulders.
 - Leg press with the sensor on the pad (simulation only; his recordings were ankle and thigh).
 - Thigh mode on a real drill.
 - “Connect USB” with the real dongle; “Share file” button.
@@ -28,6 +31,8 @@
 5. A steady section of running with the sensor taped on the sacrum → Benson again.
 6. The true length of the run `rec_20261114_122557` (asked, never answered) → horizontal
    speed/length check.
+7. A few jump squats at a known load: 1–2 s still before the set, bar held tight on the
+   shoulders, ideally with a phone video → check take-off, flight and both heights.
 
 ## Offers made, not taken up
 
@@ -42,3 +47,8 @@
 - Horizontal velocity/displacement drift (no magnetometer; tilt error leaks gravity).
 - Displacement trace can step after a landing in bar mode (per-rep numbers unaffected).
 - 16 g clipping at the shank (hardest landing capped).
+- Bar mode's still-block test can accept a slow, smooth stand-up as still, which biases the
+  recording-wide gravity level (0.8% low on the jump-squat simulation). Squat is protected by the
+  linear correction between still moments, Jump squat by its per-rep sum; Any lift and Snatch
+  across a landing are not. Real recordings have more tremor, so the size there is unknown.
+- A full-range leg press (feet stay on the pad) has no setting; LPSS is push and release only.
