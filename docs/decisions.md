@@ -22,6 +22,7 @@ Choices made with the owner. Do not reverse them without asking him.
 | 2026-11-18 | Analysis mode button “Bar” renamed “Lifting” (internal name still `bar`) | Owner's request |
 | 2026-11-18 | Leg press button renamed “LPSS”: the rule is push and release only, not valid for a full-range press | Owner asked; checked that release detection needs the force to drop to zero |
 | 2026-11-18 | LPSS peak RFD over 10 ms instead of 20 ms | Owner's request |
+| 2026-12-06 | “Linear formula” contact button stays out of the page (removed by commit 28a5eaf; the formula's code and help text remain) | Owner confirmed when asked after the Jump squat restore; do not re-add it unless he asks |
 | 2026-11 | Leg press force only with the sensor on the pad; warn otherwise | Leg sensors turn with the limb and move far less than the pad |
 | 2026-11 | Velocity/Displacement in Up, Forward, Side with switchable horizontal axes; 3D view with velocity arrow | Owner's request |
 | 2026-11 | Every panel can be hidden; choice remembered | Owner's request |
